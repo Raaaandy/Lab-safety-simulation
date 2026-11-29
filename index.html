@@ -67,6 +67,36 @@
     <div id="sr" class="sr" role="log" aria-live="polite"></div>
   </div>
   <aside id="panel">
+    
+  <button id="btnSettings" class="settings-toggle" type="button"
+        aria-expanded="false" aria-controls="settingsPanel">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+       aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+  <span>Settings and controls</span>
+</button>
+
+<div id="settingsPanel" hidden>
+  <section class="box">
+    <h2>Settings</h2>
+    <label><input type="checkbox" id="optSpeak"> Read events aloud</label>
+    <label><input type="checkbox" id="optGuide" checked> Highlight the current target</label>
+    <label><input type="checkbox" id="optSound" checked> Alarm and alert sounds</label>
+  </section>
+  <section class="box">
+    <h2>Controls</h2>
+    <ul class="keys">
+      <li><kbd>←↑→↓</kbd> or <kbd>WASD</kbd> walk; hold <kbd>Shift</kbd> to run (don’t)</li>
+      <li><kbd>E</kbd> interact or read an object’s safety note</li>
+      <li><kbd>Q</kbd> describe the three nearest objects</li>
+      <li>Touch: press and hold on the plan to walk toward that spot</li>
+      <li>Use the map controls to zoom in around your player or reset the view</li>
+    </ul>
+  </section>
+</div>
     <section class="sign" id="sign">
       <div class="step" id="stepNo">Step 1 of 8</div>
       <p class="task" id="task">Loading…</p>
@@ -90,22 +120,6 @@
     <section class="box">
       <h2>Event Log</h2>
       <ul id="log"></ul>
-    </section>
-    <section class="box">
-      <h2>Settings</h2>
-      <label><input type="checkbox" id="optSpeak"> Read events aloud</label>
-      <label><input type="checkbox" id="optGuide" checked> Highlight the current target</label>
-      <label><input type="checkbox" id="optSound" checked> Alarm and alert sounds</label>
-    </section>
-    <section class="box">
-      <h2>Controls</h2>
-      <ul class="keys">
-        <li><kbd>←↑→↓</kbd> or <kbd>WASD</kbd> walk; hold <kbd>Shift</kbd> to run (don’t)</li>
-        <li><kbd>E</kbd> interact or read an object’s safety note</li>
-        <li><kbd>Q</kbd> describe the three nearest objects</li>
-        <li>Touch: press and hold on the plan to walk toward that spot</li>
-        <li>Use the map controls to zoom in around your player or reset the view</li>
-      </ul>
     </section>
   </aside>
   <figure id="objPicBox" class="box" hidden>

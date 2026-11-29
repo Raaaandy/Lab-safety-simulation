@@ -59,6 +59,13 @@ function startGame(){
     setPanelHidden(!$('main').classList.contains('panel-hidden'));
   };
 
+  // Show / hide Settings and Controls
+  $('btnSettings').onclick = () => {
+    const opening = $('settingsPanel').hidden;
+    $('settingsPanel').hidden = !opening;
+    $('btnSettings').setAttribute('aria-expanded', String(opening));
+  };
+
   // Redraw the map when the computer switches between light and dark mode
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     const s = scene(); if(s && s.mapG){ s.drawMap(); s.drawSpill(); }

@@ -94,6 +94,10 @@ label{display:flex;gap:.5rem;align-items:center;font-size:.95rem;padding:.15rem 
 input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--green)}
 kbd{font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 .35rem;font-size:.85rem}
 .keys{margin:0;padding-left:1.1rem;font-size:.92rem}
+/* Collapsible Settings and Controls */
+.settings-toggle{display:flex;align-items:center;gap:.5rem;align-self:flex-start}
+.settings-toggle svg{flex:none}
+#settingsPanel{display:flex;flex-direction:column;gap:1rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* Side panel can be hidden; the map then uses the full width */
 main.panel-hidden{grid-template-columns:minmax(0,1fr)}
