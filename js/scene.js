@@ -20,11 +20,15 @@ class Lab extends Phaser.Scene{
     this.guest = NET.on && NET.role === 2 && peerOnline();
     this._online = peerOnline();
     this.shownStep = null; this.spillShown = false; this.endShown = false; this.shareKey = null;
+    // Safety-question dialog (quiz.js): which card is showing, and which questions this laptop has finished
+    this.quizShown = null; this.quizState = null; this.quizDone = new Set(); this.quizHealthText = null;
+    $('quiz').hidden = true;
     if(this.guest) NET.staleRun = NET.lastRun;   // ignore snapshots from before this restart
 
     // Game state. Everything that changes during a drill lives here.
     // splashed: which player gets the eye splash. ps: what each player has on or is carrying.
-    this.s = {run:Math.random(), step:0, spill:false, score:100, splashed:this.me,
+    // health: each player's own health (violations cost 10, wrong quiz answers cost 5). gate: the open question gate, or null.
+    this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, splashed:this.me,
               flags:{}, violations:[], timer:null, t0:this.time.now, runT:0, done:false};
     const fresh = () => ({ppe:false, carry:false, kit:false, out:false});
     this.ps = {1:fresh(), 2:fresh()};
@@ -98,14 +102,16 @@ class Lab extends Phaser.Scene{
       log(`Two-player mode. You are ${pname(this.me)}, the blue circle, at the entrance next to the cubbies, top left of the map. ` +
           (peerOnline() ? 'Your partner is the orange circle.' : 'Waiting for your partner to join; you can start on your own.'));
     }
-    if(this.guest) this.stepFx(); else this.enterStep();
+    if(this.guest) this.stepFx(); else if(!this.startGate('start')) this.enterStep();   // questions before step 1
     this.refreshHUD();
   }
 
   update(time, delta){
     if(this.updateNet()) return;    // net.js: partner, messages, host snapshot (does nothing in single-player)
     this.pTag.setPosition(this.player.x, this.player.y - DOT_R - 12);
+    this.syncQuiz();                // quiz.js: open / close the question dialog for the current gate
     if(this.s.done) return;
+    if(this.s.gate){ this.player.body.setVelocity(0); return; }   // the drill is paused while questions are open
     const dt = delta / 1000;
     const running = this.movePlayer();
     if(!this.step) return;
@@ -155,4 +161,4 @@ class Lab extends Phaser.Scene{
 }
 
 // Give the scene the methods defined in the other files
-Object.assign(Lab.prototype, RenderMethods, DrillMethods, RuleMethods, AwarenessMethods, NetMethods);
+Object.assign(Lab.prototype, RenderMethods, DrillMethods, RuleMethods, AwarenessMethods, NetMethods, QuizMethods);

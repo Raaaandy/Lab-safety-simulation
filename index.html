@@ -43,9 +43,9 @@
       <span id="navigatorDestination">Finding destination…</span>
     </section>
     <!-- Latest event, always visible under the map. The task line only shows while the side panel is hidden. -->
-     <div class="health" role="progressbar" aria-label="Safety score"
+     <div class="health" role="progressbar" aria-label="Your health"
        aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-    <span class="health-label">Safety score</span>
+    <span class="health-label">Health</span>
     <div class="health-track">
       <div class="health-fill" id="healthFill"></div>
     </div>
@@ -108,13 +108,26 @@
   </aside>
 </main>
 
+<!-- Safety questions between drill steps (js/quiz.js, questions in js/quiz-data.js). Filled in by the game. -->
+<div id="quiz" class="quiz" hidden>
+  <div id="quizCard" class="quiz-card" role="dialog" aria-modal="true" aria-labelledby="quizTitle" tabindex="-1">
+    <div class="quiz-top">
+      <h2 id="quizTitle"></h2>
+      <span id="quizHealth" class="quiz-health"></span>
+    </div>
+    <div id="quizBody"></div>
+  </div>
+</div>
+
 <!-- Game code, in load order. Plain scripts (not modules) so the game also works when index.html is double-clicked. -->
 <script src="js/data.js"></script>       <!-- room layout + drill steps: edit this to change the room or drill -->
+<script src="js/quiz-data.js"></script>  <!-- the safety questions asked between steps, and where they appear -->
 <script src="js/utils.js"></script>      <!-- small helpers -->
 <script src="js/feedback.js"></script>   <!-- event log, screen reader, read aloud, sounds -->
 <script src="js/render.js"></script>     <!-- drawing the map, spill, side panel, end screen -->
 <script src="js/drill.js"></script>      <!-- what each step does, the E key -->
 <script src="js/rules.js"></script>      <!-- safety rules, timers, evacuation -->
+<script src="js/quiz.js"></script>       <!-- question gates between steps, health penalties, the question dialog -->
 <script src="js/awareness.js"></script>  <!-- nearby objects, Describe (Q) -->
 <script src="js/net.js"></script>        <!-- optional room-based two-player mode over server.py (see TWO-PLAYER.md) -->
 <script src="js/scene.js"></script>      <!-- the Phaser scene that ties it together -->

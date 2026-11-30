@@ -1,5 +1,5 @@
 // render.js: drawing. The map, the spill, the guide ring, the side-panel status and the end screen.
-// In two-player mode the side panel shows this laptop's player; the score is shared.
+// In two-player mode the side panel shows this laptop's player; each player has their own health.
 // These functions are added to the Lab scene (see scene.js), so `this` is the scene.
 
 const RenderMethods = {
@@ -94,18 +94,22 @@ const RenderMethods = {
     destination.textContent = text;
   },
 
-  // Side panel: task card, PPE / carrying / score / two-player chips
+  // Side panel: task card, PPE / carrying / health / two-player chips
   refreshHUD(){
-    const st = this.step, P = this.ps[this.me], Q = this.ps[this.other];
-    const scoreWord = this.team() ? 'Team score' : 'Score';
-    $('stepNo').textContent = st ? `Step ${this.s.step+1} of ${STEPS.length}` : 'Complete';
-    $('task').textContent = st ? this.stepText() : `Drill finished. ${scoreWord} ${this.s.score}/100.`;
-    $('sign').classList.toggle('urgent', !!(st && st.urgent));
+    const st = this.step, P = this.ps[this.me], Q = this.ps[this.other], gated = !!this.s.gate;
+    const hp = this.s.health, mine = hp[this.me];
+    const healthText = 'Health ' + mine + (this.team() ? `, partner ${hp[this.other]}` : '');
+    const taskText = gated ? 'Answer the safety questions to continue.'
+                   : st ? this.stepText() : `Drill finished. Health ${mine}/100.`;
+    const stepLabel = gated ? 'Safety questions' : st ? `Step ${this.s.step+1} of ${STEPS.length}` : 'Complete';
+    $('stepNo').textContent = stepLabel;
+    $('task').textContent = taskText;
+    $('sign').classList.toggle('urgent', !!(st && st.urgent && !gated));
     $('chipPPE').textContent = P.ppe ? 'PPE on' : 'PPE off';
     $('chipPPE').classList.toggle('on', P.ppe);
     $('chipCarry').textContent = P.carry ? 'Carrying acetone' : (P.kit ? 'Carrying spill kit' : 'Hands empty');
     $('chipCarry').classList.toggle('on', P.carry || P.kit);
-    $('chipScore').textContent = scoreWord + ' ' + this.s.score;
+    $('chipScore').textContent = healthText;
     // Two-player status (hidden in single-player)
     const partner = `Room ${NET.room}. You: ${pname(this.me)}. Partner: ${this.team() ? 'connected' : 'not connected'}.`;
     $('chipRole').hidden = !NET.on;
@@ -114,10 +118,9 @@ const RenderMethods = {
     // Task line in the "Latest" bar (shown only while the side panel is hidden)
     $('latestTask').innerHTML = '';
     const strong = document.createElement('strong');
-    strong.textContent = st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
+    strong.textContent = gated ? 'Safety questions: ' : st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
     const span = document.createElement('span');
-    span.textContent = (st ? `${this.stepText()}  ${scoreWord} ${this.s.score}.` : `Drill finished. ${scoreWord} ${this.s.score}/100.`)
-                       + (NET.on ? '  ' + partner : '');
+    span.textContent = `${taskText}  ${healthText}.` + (NET.on ? '  ' + partner : '');
     const t = document.createElement('span'); t.className = 't-timer'; t.id = 'latestTimer'; t.setAttribute('aria-hidden','true');
     $('latestTask').append(strong, span, t);
     if(this.pCarry) this.pCarry.setVisible(P.carry || P.kit).setFillStyle(hex(P.carry ? '--red' : '--yellow'));
@@ -137,13 +140,14 @@ const RenderMethods = {
 
   showEndScreen(secs){
     setPanelHidden(false);
-    const v = this.s.violations, ink = css('--ink'), font = 'Atkinson Hyperlegible, sans-serif';
+    const v = this.s.violations, hp = this.s.health, ink = css('--ink'), font = 'Atkinson Hyperlegible, sans-serif';
+    const health = this.team() ? `Health: Player 1 ${hp[1]}/100 · Player 2 ${hp[2]}/100` : `Health ${hp[this.me]}/100`;
     $('timer').hidden = true; this.refreshHUD(); this.showTimer();
     this.endScreenObjects = [
       {object:this.add.rectangle(W/2, H/2, 520, 260, hex('--surface'), .96).setStrokeStyle(4, hex('--green')).setDepth(20), y:0},
       {object:this.add.text(W/2, H/2-70, this.team() ? 'You both made it out.' : 'You made it out.',
         {fontFamily:font, fontSize:'34px', fontStyle:'bold', color:ink}).setOrigin(.5).setDepth(21), y:-70},
-      {object:this.add.text(W/2, H/2+10, `${this.team() ? 'Team score' : 'Score'} ${this.s.score}/100 in ${secs} s\n${v.length} violation${v.length===1?'':'s'} — see the event log`,
+      {object:this.add.text(W/2, H/2+10, `${health}\n${secs} s · ${v.length} violation${v.length===1?'':'s'} — see the event log`,
         {fontFamily:font, fontSize:'20px', color:ink, align:'center'}).setOrigin(.5).setDepth(21), y:10},
       {object:this.add.text(W/2, H/2+80, 'Press Restart to try again',
         {fontFamily:font, fontSize:'16px', color:css('--muted')}).setOrigin(.5).setDepth(21), y:80},

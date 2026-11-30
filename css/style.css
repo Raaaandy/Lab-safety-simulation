@@ -163,3 +163,31 @@ green - above 60, yellow - between 30 and 60, red - below 30.  */
 }
 .health-fill.mid { background: #f5b638; }   /* yellow */
 .health-fill.low { background: #c0392b; }   /* red */
+
+/* Safety questions between drill steps (js/quiz.js). Full-screen dialog over the game. */
+.quiz{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:auto;
+  padding:max(1rem,env(safe-area-inset-top,0px)) 1rem max(1rem,env(safe-area-inset-bottom,0px));
+  background:color-mix(in srgb,var(--ink) 60%,transparent)}
+.quiz-card{width:min(46rem,100%);max-height:100%;overflow:auto;background:var(--surface);color:var(--ink);
+  border:3px solid var(--ink);border-radius:8px;padding:1.1rem 1.3rem 1.3rem;outline:none}
+.quiz-top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+  padding-bottom:.6rem;margin-bottom:.8rem;border-bottom:2px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.quiz-top h2{margin:0;font-size:1.25rem}
+.quiz-health{font-weight:700;font-variant-numeric:tabular-nums}
+.quiz-text{margin:.2rem 0 .9rem;white-space:pre-line;overflow-wrap:anywhere}
+.quiz-preface{padding:.55rem .75rem;border-left:6px solid var(--blue);background:var(--paper)}
+.quiz-fieldset{border:0;margin:0 0 .6rem;padding:0;min-width:0}
+.quiz-prompt{display:block;padding:0;margin:0 0 .5rem;font-size:1.1rem;font-weight:700;white-space:pre-line}
+.quiz-instr{margin:0 0 .5rem;color:var(--muted);font-style:italic}
+.quiz-opt{display:flex;align-items:flex-start;gap:.6rem;padding:.4rem .5rem;margin:.2rem 0;
+  border:2px solid color-mix(in srgb,var(--line) 25%,transparent);border-radius:6px}
+.quiz-opt:has(input:checked){border-color:var(--ink);background:var(--paper)}
+.quiz-opt input{flex:none;margin-top:.2rem}
+.quiz-opt label{padding:0;flex:1;cursor:pointer;font-size:1rem}
+.quiz-input{display:block;width:100%;font:inherit;padding:.5rem .65rem;margin:.4rem 0 .6rem;
+  border:2px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.quiz-feedback{margin:.7rem 0;padding:.5rem .7rem;border:2px solid #000;border-radius:6px;font-weight:700;color:#000}
+.quiz-feedback.good{background:color-mix(in srgb,var(--green) 18%,#fff)}
+.quiz-feedback.bad{background:color-mix(in srgb,var(--red) 16%,#fff)}
+.quiz-feedback.warn{background:#fff}
+#quizSubmit{margin-top:.3rem}

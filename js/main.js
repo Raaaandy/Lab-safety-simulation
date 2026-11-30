@@ -13,6 +13,7 @@ function startGame(){
   $('main').hidden = false;
   $('btnPanel').hidden = false;
   bindSettings();
+  bindQuiz();
   const game = NET.game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', width: W, height: H, backgroundColor: css('--paper'),
     physics: {default:'arcade', arcade:{debug:false}},

@@ -99,6 +99,8 @@ You start with 100 points and lose 10 for each of these (each counts once):
 index.html          page layout (side panel, buttons) and the list of scripts to load
 css/style.css       colours, light/dark mode, side-panel styling
 js/data.js          the room (walls, equipment, exits, spill), the drill steps, and the landscape rotation
+js/quiz-data.js     the safety questions asked between steps, their answers, and where each one appears
+js/quiz.js          question gates, the question dialog, and the health penalty for wrong answers
 js/utils.js         small helpers: colours, distances, compass directions
 js/feedback.js      event log, screen reader announcements, read aloud, sounds
 js/render.js        drawing: map, spill, guide ring, side-panel status, end screen
@@ -127,6 +129,8 @@ For handoff documentation, see [HANDOFF.md](./HANDOFF.md) (user / non-CSE) or [H
 | Change the room layout or an object's safety note | `js/data.js` (`WALLS`, `OBJ`, `EXITS`) |
 | Show the map portrait (as in the PDF) instead of landscape | `js/data.js` → set `LANDSCAPE = false` |
 | Change the wording or order of the drill | `js/data.js` (`STEPS`) |
+| Change a safety question, its correct answer, or which step it comes after | `js/quiz-data.js` (`QUIZ`, `QUIZ_GATES`) |
+| Change the health lost per wrong answer | `QUIZ_PENALTY` in `js/quiz-data.js` |
 | Change what pressing E does at a step | `js/drill.js` → `act()` |
 | Add or change a safety rule | `js/rules.js` → `checkRules()` |
 | Change timers or the 5-second warning | `js/rules.js` → `updateTimer()` |
@@ -221,6 +225,10 @@ Right now the spill takes two actions: fetch the kit, then press E once at the s
 | New things the player carries (e.g. a filled waste bag) | new fields in `this.s` in `create()` (`js/scene.js`), shown in `refreshHUD()` (`js/render.js`) |
 | Mistakes (wiping from the centre outward, skipping the SDS) | `violate()` calls in `act()` or `checkRules()` |
 | Stages that take time ("hold E for 3 seconds") | a counter in `this.s`, increased in `update()` while E is held |
+
+### Safety questions between steps
+
+The questions come from the ChemE Lab Simulation Google Form. `QUIZ_GATES` in `js/quiz-data.js` lists which questions appear after each drill step (`'start'` is before step 1). While a gate is open the drill is paused. In two-player mode Player 1 gets Player A's questions and Player 2 gets Player B's; questions marked `scope:'shared'` go to both. A wrong answer costs `QUIZ_PENALTY` (5) health and the player retries; on a shared question both players lose it, otherwise only the player who answered. Each player has their own health (rule violations cost 10 each). Playing alone, you answer Player A's questions, then Player B's. The answers typed into the free-text reflection questions are not saved anywhere yet.
 
 ### Implemented: two-player co-op
 

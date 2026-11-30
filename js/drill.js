@@ -39,11 +39,13 @@ const DrillMethods = {
     this.refreshHUD();
   },
 
-  // Finish the current step and move on
+  // Finish the current step and move on. If questions come after this step (QUIZ_GATES in quiz-data.js),
+  // the drill pauses for them first and the next step starts once everyone has answered.
   advance(msg){
+    const done = this.step;
     if(msg) say(msg, 'good');
     this.s.step++;
-    this.enterStep();
+    if(!this.startGate('after:' + done.id)) this.enterStep();
   },
 
   // The E key. pn = which player pressed it, pos = where they were standing.
@@ -51,7 +53,7 @@ const DrillMethods = {
   act(pn=this.me, pos=null){
     pos = pos || {x:this.player.x, y:this.player.y};
     if(this.guest && pn === this.me){ if(!this.s.done) send({t:'act', x:pos.x, y:pos.y}); return; }
-    if(this.s.done) return;
+    if(this.s.done || this.s.gate) return;
     const st = this.step, P = this.ps[pn], team = this.team(), at = ids => this.nearObj(ids, 38, pos);
 
     switch(st.id){
@@ -161,8 +163,9 @@ const DrillMethods = {
   finish(){
     this.s.done = true;
     this.player.body.setVelocity(0);
-    const secs = this.s.secs = Math.round((this.time.now - this.s.t0) / 1000), v = this.s.violations;
-    say(`Drill complete in ${secs} s. ${this.team() ? 'Team score' : 'Score'} ${this.s.score}/100. ${v.length ? v.length+' violation(s): '+v.join(' ') : 'No violations.'}`, v.length ? null : 'good');
+    const secs = this.s.secs = Math.round((this.time.now - this.s.t0) / 1000), v = this.s.violations, hp = this.s.health;
+    const health = this.team() ? `Health: Player 1 ${hp[1]}/100, Player 2 ${hp[2]}/100.` : `Health ${hp[this.me]}/100.`;
+    say(`Drill complete in ${secs} s. ${health} ${v.length ? v.length+' violation(s): '+v.join(' ') : 'No violations.'}`, v.length ? null : 'good');
     this.endShown = true;
     this.showEndScreen(secs);
   },

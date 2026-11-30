@@ -5,12 +5,12 @@
 
 const RuleMethods = {
 
-  // Record a mistake by player pn: -10 points, red message on both laptops, screen shake
+  // Record a mistake by player pn: -10 health for that player, red message on both laptops, screen shake
   violate(key, msg, pn=this.me){
     if(this.team()){ key += '-p' + pn; msg = `${pname(pn)}: ${msg}`; }
     if(this.s.flags[key]) return;
     this.s.flags[key] = true;
-    this.s.score = Math.max(0, this.s.score - 10);
+    this.s.health[pn] = Math.max(0, this.s.health[pn] - 10);
     this.s.violations.push(msg);
     say('Violation: ' + msg, 'bad');
     beep(220, .25);
@@ -85,9 +85,9 @@ const RuleMethods = {
     }
     return false;
   },
-  // Update the health bar in the HUD to reflect the current score (0-100)
+  // Update the health bar in the HUD to reflect this laptop's player's health (0-100)
   updateHealthBar(){
-    const pct = Math.max(0, Math.min(100, this.s.score));   // 100-point max
+    const pct = Math.max(0, Math.min(100, this.s.health[this.me]));   // 100-point max
     const fill = document.getElementById('healthFill');
     fill.style.width = pct + '%';
     fill.classList.toggle('mid', pct <= 60 && pct > 30);
