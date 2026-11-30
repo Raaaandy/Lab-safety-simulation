@@ -5,7 +5,19 @@ function setPanelHidden(hidden){
   $('btnPanel').setAttribute('aria-expanded', String(!hidden));
   $('btnPanel').textContent = hidden ? 'Show side panel' : 'Hide side panel';
   $('latestTask').hidden = !hidden;
+  placeObjectPhoto();
   requestAnimationFrame(() => NET.game.scale.refresh());
+}
+
+function placeObjectPhoto(){
+  const main = $('main'), panel = $('panel'), photo = $('objPicBox');
+  if(main.classList.contains('panel-hidden')){
+    if(photo.parentElement !== main) main.append(photo);
+    main.classList.toggle('panel-photo', !photo.hidden);
+  } else {
+    if(photo.parentElement !== panel) panel.insertBefore(photo, panel.firstElementChild);
+    main.classList.remove('panel-photo');
+  }
 }
 
 function startGame(){
@@ -25,6 +37,11 @@ function startGame(){
   window.addEventListener('resize', () => requestAnimationFrame(() => game.scale.refresh()));
   const scene = () => game.scene.getScene('lab');
 
+  $('btnTutorialStart').onclick = () => {
+    $('controlsTutorial').close();
+    $('game').focus();
+  };
+  $('controlsTutorial').showModal();
   $('btnAct').onclick  = () => scene().act();
   $('btnDesc').onclick = () => scene().describe();
   $('btnZoomIn').onclick = () => scene().setMapZoom(scene().cameras.main.zoom + .5);
@@ -32,6 +49,7 @@ function startGame(){
   $('btnZoomReset').onclick = () => scene().setMapZoom(1);
   $('btnRestart').onclick = () => {
     if('speechSynthesis' in window) speechSynthesis.cancel();
+    lastSpoken = '';
     send({t:'restart'});          // two-player: restart the partner's drill too
     setPanelHidden(false);
     scene().scene.restart();
@@ -40,6 +58,13 @@ function startGame(){
   // Show / hide the side panel. The map grows to fill the space; the task moves into the "Latest" bar.
   $('btnPanel').onclick = () => {
     setPanelHidden(!$('main').classList.contains('panel-hidden'));
+  };
+
+  // Show / hide Settings and Controls
+  $('btnSettings').onclick = () => {
+    const opening = $('settingsPanel').hidden;
+    $('settingsPanel').hidden = !opening;
+    $('btnSettings').setAttribute('aria-expanded', String(opening));
   };
 
   // Redraw the map when the computer switches between light and dark mode

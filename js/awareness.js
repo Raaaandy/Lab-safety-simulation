@@ -35,9 +35,6 @@ const AwarenessMethods = {
     const q = this.team() && this.posOf(this.other);
     if(q){ const d = Math.hypot(q.x-p.x, q.y-p.y) * M_PER_PX; extra += ` Your partner is ${d.toFixed(1)} m ${compass(q.x-p.x, q.y-p.y)}.`; }
     say('Nearest: ' + list.join('; ') + '.' + extra, null, this.me);
-
-    if(this.s.spill && this.nearSpill(p, 30)) this.showPic(SPILL);
-    else this.showPic(sorted[0] && sorted[0].d <= 38 ? sorted[0].o : null);
   },
 
   showPic(o){
@@ -45,21 +42,32 @@ const AwarenessMethods = {
     if(!box) return;
     this.picObj = o && o.pic ? o : null;
     box.hidden = !this.picObj;
+    placeObjectPhoto();
     if(!this.picObj) return;
     $('objPic').src = o.pic;
-    $('objPic').alt = o.label + '. ' + (o.note || '');
+    $('objPic').alt = o.alt || (o.label + '. ' + (o.note || ''));
+    const overlay = $('objPicOverlay');
+    if(o.overlayPic){
+      overlay.hidden = false;
+      overlay.src = o.overlayPic;
+      overlay.alt = o.overlayAlt || 'NaOH';
+    }else{
+      overlay.hidden = true;
+      overlay.removeAttribute('src');
+      overlay.alt = '';
+    }
     $('objPicCap').textContent = o.label;
+  },
+
+  // Show the picture for whatever the player is standing next to (called when E is pressed)
+  showPicHere(){
+    const p = this.player;
+    if(this.s.spill && this.nearSpill(p, 30)) this.showPic(SPILL);
+    else this.showPic(this.nearest());
   },
 
   // Every frame: update the "Nearby" box and the E bubble, and announce changes once
   updateProximity(){
-    if(this.picObj){
-      const pl = this.player;
-      const away = this.picObj === SPILL
-        ? !(this.s.spill && this.nearSpill(pl, 30))
-        : distToRect(pl.x, pl.y, this.picObj) > 38;
-      if(away) this.showPic(null);
-    }
     const p = this.player, target = this.actionTarget(), o = this.nearest();
     $('near').textContent = target ? `${target.label} (press E)` : (o ? o.label : 'Nothing within reach.');
     const msg = target ? target.label + '. Press E.' : (o ? o.label : '');

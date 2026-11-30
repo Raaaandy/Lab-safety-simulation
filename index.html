@@ -15,6 +15,7 @@
 <header>
   <h1>B035 Lab Safety Simulator</h1>
   <p>A walk-through of the chemical engineering lab, one hazard at a time.</p>
+  <!-- change color? -->
   <button id="btnPanel" class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel" hidden>Hide side panel</button>
 </header>
 <section id="lobby" class="lobby" hidden aria-labelledby="lobbyTitle">
@@ -29,6 +30,12 @@
   </form>
   <p id="lobbyStatus" role="status" aria-live="polite"></p>
 </section>
+<dialog id="controlsTutorial" aria-labelledby="controlsTutorialTitle">
+  <h2 id="controlsTutorialTitle">Quick controls</h2>
+  <p><kbd>WASD</kbd> or <kbd>←↑→↓</kbd> to move. Press <kbd>E</kbd> to interact or read a safety note, and <kbd>Q</kbd> to hear about nearby objects.</p>
+  <p>On a touch screen, press and hold the map to walk. The Interact and Describe buttons are available in the Nearby panel.</p>
+  <button id="btnTutorialStart" type="button">Start walk-through</button>
+</dialog>
 <main id="main" hidden>
   <div class="stage">
     <div id="game" tabindex="0" aria-label="Lab floor plan. Use arrow keys or WASD to move, E to interact, Q to describe your surroundings."></div>
@@ -60,6 +67,36 @@
     <div id="sr" class="sr" role="log" aria-live="polite"></div>
   </div>
   <aside id="panel">
+    
+  <button id="btnSettings" class="settings-toggle" type="button"
+        aria-expanded="false" aria-controls="settingsPanel">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+       aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+  <span>Settings and controls</span>
+</button>
+
+<div id="settingsPanel" hidden>
+  <section class="box">
+    <h2>Settings</h2>
+    <label><input type="checkbox" id="optSpeak"> Read events aloud</label>
+    <label><input type="checkbox" id="optGuide" checked> Highlight the current target</label>
+    <label><input type="checkbox" id="optSound" checked> Alarm and alert sounds</label>
+  </section>
+  <section class="box">
+    <h2>Controls</h2>
+    <ul class="keys">
+      <li><kbd>←↑→↓</kbd> or <kbd>WASD</kbd> walk; hold <kbd>Shift</kbd> to run (don’t)</li>
+      <li><kbd>E</kbd> interact or read an object’s safety note</li>
+      <li><kbd>Q</kbd> describe the three nearest objects</li>
+      <li>Touch: press and hold on the plan to walk toward that spot</li>
+      <li>Use the map controls to zoom in around your player or reset the view</li>
+    </ul>
+  </section>
+</div>
     <section class="sign" id="sign">
       <div class="step" id="stepNo">Step 1 of 8</div>
       <p class="task" id="task">Loading…</p>
@@ -74,38 +111,25 @@
     <section class="box">
       <h2>Nearby</h2>
       <p id="near">Nothing within reach.</p>
-      <div class="btns" style="margin-top:.6rem">
-        <button id="btnAct" type="button">Interact (E)</button>
-        <button id="btnDesc" type="button">Describe (Q)</button>
+      <div class="btns nearby-actions" style="margin-top:.6rem">
+        <button id="btnAct" class="keyboard-action" type="button">Interact (E)</button>
+        <button id="btnDesc" class="keyboard-action" type="button">Describe (Q)</button>
         <button id="btnRestart" type="button">Restart</button>
       </div>
     </section>
-   <figure id="objPicBox" class="box" hidden>
-    <h2>Object photo</h2>
-    <img id="objPic" alt="">
-    <figcaption id="objPicCap"></figcaption>
-  </figure>
     <section class="box">
-      <h2>Event log</h2>
+      <h2>Event Log</h2>
       <ul id="log"></ul>
     </section>
-    <section class="box">
-      <h2>Settings</h2>
-      <label><input type="checkbox" id="optSpeak" checked> Read events aloud (turn off if you use a screen reader)</label>
-      <label><input type="checkbox" id="optGuide" checked> Highlight the current target</label>
-      <label><input type="checkbox" id="optSound" checked> Alarm and alert sounds</label>
-    </section>
-    <section class="box">
-      <h2>Controls</h2>
-      <ul class="keys">
-        <li><kbd>←↑→↓</kbd> or <kbd>WASD</kbd> walk; hold <kbd>Shift</kbd> to run (don’t)</li>
-        <li><kbd>E</kbd> interact or read an object’s safety note</li>
-        <li><kbd>Q</kbd> describe the three nearest objects</li>
-        <li>Touch: press and hold on the plan to walk toward that spot</li>
-        <li>Use the map controls to zoom in around your player or reset the view</li>
-      </ul>
-    </section>
   </aside>
+  <figure id="objPicBox" class="box" hidden>
+    <h2>Object photo</h2>
+    <div class="obj-pic-frame">
+      <img id="objPic" alt="">
+      <img id="objPicOverlay" class="obj-pic-overlay" alt="" hidden>
+    </div>
+    <figcaption id="objPicCap"></figcaption>
+  </figure>
 </main>
 
 <!-- Safety questions between drill steps (js/quiz.js, questions in js/quiz-data.js). Filled in by the game. -->

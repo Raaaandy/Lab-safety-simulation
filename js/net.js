@@ -135,6 +135,7 @@ const NetMethods = {
     else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid);
     else if(m.t === 'restart'){
       if('speechSynthesis' in window) speechSynthesis.cancel();
+      lastSpoken = '';
       this.scene.restart();
       return true;
     }
