@@ -27,6 +27,9 @@ const RenderMethods = {
       g.fillStyle(hex(fill[o.kind] || '--obj'), 1).fillRect(o.x, o.y, o.w, o.h);
       g.lineStyle(stroke[o.kind] ? 3 : 1.5, hex(stroke[o.kind] || '--line'), 1).strokeRect(o.x, o.y, o.w, o.h);
     });
+    const {x:kitX,y:kitY,w:kitW,h:kitH,label:kitLabel} = KIT_MARKER;
+    g.fillStyle(hex('--paper'), 1).fillRect(kitX, kitY, kitW, kitH);
+    g.lineStyle(2, hex('--line'), 1).strokeRect(kitX, kitY, kitW, kitH);
 
     // walls and exit markers
     g.fillStyle(hex('--line'), 1);
@@ -51,6 +54,14 @@ const RenderMethods = {
       if(vertical) t.setAngle(-90);
       this.labels.push(t);
     });
+    this.labels.push(this.add.text(kitX+kitW/2, kitY+kitH/2, kitLabel, {fontFamily:'Atkinson Hyperlegible, sans-serif',
+      fontSize:'13px', fontStyle:'bold', color:ink, align:'center'}).setOrigin(.5));
+    const troughLabel = this.add.text(TROUGH.x+TROUGH.w/2, TROUGH.y+TROUGH.h/2, TROUGH.label, {
+      fontFamily:'Atkinson Hyperlegible, sans-serif', fontSize:'14px', fontStyle:'bold', color:ink,
+      backgroundColor:css('--trough'), padding:{x:3,y:1}, align:'center'
+    }).setOrigin(.5);
+    if(TROUGH.h > TROUGH.w) troughLabel.setAngle(-90);
+    this.labels.push(troughLabel);
     if(this.partner) this.children.bringToTop(this.partner);
     if(this.player) this.children.bringToTop(this.player);
   },

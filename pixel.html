@@ -118,8 +118,9 @@ const OBJ = [
   {id:'colE2',label:'Column',x:715,y:688,w:25,h:35,kind:'col',note:'Structural column.'},
   {id:'tableE',label:'Table',x:580,y:846,w:98,h:40,kind:'table',note:'Work table.'},
 ];
+const KIT_MARKER = {label:'kit',x:348,y:375,w:54,h:26};
 const UTILS = [[502,266],[686,268],[313,512],[526,512],[680,510],[83,510],[89,822],[515,818]];
-const TROUGH = {x:428,y:46,w:20,h:1052};
+const TROUGH = {label:'Drain Trough',x:428,y:46,w:20,h:1052};
 const SPILL = {x:290,y:478,r:24};
 const ASSEMBLY = {x:800,y:600};
 const TREES = [[-35,180],[-38,420],[-30,980],[800,250],[805,880],[790,1130],[180,1150],[470,1155],[300,-35],[690,-40]];
@@ -341,6 +342,16 @@ class Lab extends Phaser.Scene{
       sh.fillRect(o.x+3,o.y+o.h-2,o.w,5);
       this.add.image(o.x,o.y,'o_'+o.id).setOrigin(0).setDepth(100+o.y+o.h);
     });
+    const kitMarkerDepth=100+KIT_MARKER.y+KIT_MARKER.h+1;
+    const kitMarker=this.add.graphics().setDepth(kitMarkerDepth);
+    kitMarker.fillStyle(0xF4F1E8,1).fillRect(KIT_MARKER.x,KIT_MARKER.y,KIT_MARKER.w,KIT_MARKER.h);
+    kitMarker.lineStyle(2,0x2B1E16,1).strokeRect(KIT_MARKER.x,KIT_MARKER.y,KIT_MARKER.w,KIT_MARKER.h);
+    this.add.text(KIT_MARKER.x+KIT_MARKER.w/2,KIT_MARKER.y+KIT_MARKER.h/2,KIT_MARKER.label,
+      {fontFamily:FONT,fontSize:'12px',fontStyle:'700',color:'#2B1E16'}).setOrigin(.5).setDepth(kitMarkerDepth+1);
+    this.add.text(TROUGH.x+TROUGH.w/2,TROUGH.y+TROUGH.h/2,TROUGH.label,
+      {fontFamily:FONT,fontSize:'14px',fontStyle:'700',color:'#F4F1E8',backgroundColor:'#4A525A',
+        padding:{x:3,y:1},resolution:2}).setOrigin(.5).setAngle(-90)
+      .setDepth(100+TROUGH.y+TROUGH.h/2);
     TREES.forEach(([x,y])=>{ this.add.image(x,y,'tree').setOrigin(.5,1).setDepth(100+y); solid(x-5,y-8,10,8);
       sh.fillEllipse(x,y-1,26,7); });
     this.add.image(ASSEMBLY.x,ASSEMBLY.y,'sign').setOrigin(.5,1).setDepth(100+ASSEMBLY.y); solid(ASSEMBLY.x-3,ASSEMBLY.y-5,6,5);

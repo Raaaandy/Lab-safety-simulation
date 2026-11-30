@@ -63,7 +63,8 @@ const OBJ = [
 
 const UTILS = [[502,266],[686,268],[313,512],[526,512],[680,510],[83,510],[89,822],[515,818],[309,1059]];
 const FIRST_AID = {x:940,y:40,size:32,box:44};
-const TROUGH = {x:428,y:46,w:20,h:1052};
+const KIT_MARKER = {label:'kit',x:411,y:445,w:26,h:54};
+const TROUGH = {label:'Drain Trough',x:428,y:46,w:20,h:1052};
 // const SPILL = {x:290,y:478,r:24};
 const SPILL = {x:290,y:478,r:24, label:'Chemical spill', pic:'assets/chemical_spill.jpeg',
   alt:'Broken glass surrounded by a spilled chemical, with a graduated cylinder in the background.', note:'Chemical spill. Do not walk through it. Use the spill kit.'};
@@ -112,6 +113,7 @@ if(LANDSCAPE){
   const turnRect  = r => { const {x, y, w, h} = r; Object.assign(r, {x:y, y:PLAN_W - x - w, w:h, h:w}); };
   WALLS.forEach(a => { const r = {x:a[0], y:a[1], w:a[2], h:a[3]}; turnRect(r); a.splice(0, 4, r.x, r.y, r.w, r.h); });
   OBJ.forEach(turnRect);
+  turnRect(KIT_MARKER);
   turnRect(TROUGH);
   UTILS.forEach(a => { const p = {x:a[0], y:a[1]}; turnPoint(p); a[0] = p.x; a[1] = p.y; });
   [SPILL, START, START2, ...EXITS].forEach(turnPoint);
