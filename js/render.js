@@ -41,13 +41,20 @@ const RenderMethods = {
       .fillRect(x+size/3, y, size/3, size)
       .fillRect(x, y+size/3, size, size/3);
 
-    // labels (tall objects get vertical labels)
+    // Labels stay inside each object's rectangle with a 5px inset. Tall
+    // objects rotate the label, so their text box dimensions are swapped first.
     this.labels.forEach(t => t.destroy()); this.labels = [];
     const ink = css('--ink');
     OBJ.filter(o => o.label && o.mapVisible !== false).forEach(o => {
-      const vertical = o.h > o.w*1.5;
+      const vertical = o.h > o.w*1.5 || o.id === 'benchT';
+      const textW = Math.max(1, (vertical ? o.h : o.w) - 10);
+      const textH = Math.max(1, (vertical ? o.w : o.h) - 10);
+      // Keep two lines within the available height; use the largest practical
+      // type size while preserving a readable floor on unusually small items.
+      const fontSize = o.kind === 'cubby' ? 16 : Math.max(8, Math.min(16, Math.floor(textH / 2.3)));
       const t = this.add.text(o.x+o.w/2, o.y+o.h/2, o.label, {fontFamily:'Atkinson Hyperlegible, sans-serif',
-        fontSize: (o.w<30 || o.h<20) && !vertical ? '11px' : '14px', fontStyle:'bold', color:ink, align:'center'}).setOrigin(.5);
+        fontSize: `${fontSize}px`, fontStyle:'bold', color:ink, align:'center',
+        wordWrap:{width:textW, useAdvancedWrap:true}, maxLines:2, lineSpacing:0}).setOrigin(.5);
       if(vertical) t.setAngle(-90);
       this.labels.push(t);
     });
@@ -100,11 +107,6 @@ const RenderMethods = {
     const st = this.step, P = this.ps[this.me], Q = this.ps[this.other], gated = !!this.s.gate;
     const hp = this.s.health, mine = hp[this.me];
     const healthText = 'Health ' + mine + (this.team() ? `, partner ${hp[this.other]}` : '');
-    const taskText = this.s.dead ? 'Game over. Restart to try again.' : gated ? 'Answer the safety questions to continue.'
-                   : st ? this.stepText() : `Drill finished. Health ${mine}/100.`;
-    const stepLabel = this.s.dead ? 'Game over' : gated ? 'Safety questions' : st ? `Step ${this.s.step+1} of ${STEPS.length}` : 'Complete';
-    $('stepNo').textContent = stepLabel;
-    $('task').textContent = taskText;
     $('sign').classList.toggle('urgent', !!(st && st.urgent && !gated));
     $('chipPPE').textContent = P.ppe ? 'PPE on' : 'PPE off';
     $('chipPPE').classList.toggle('on', P.ppe);
@@ -116,14 +118,6 @@ const RenderMethods = {
     $('chipRole').hidden = !NET.on;
     $('chipRole').textContent = partner;
     $('chipRole').classList.toggle('on', this.team());
-    // Task line in the "Latest" bar (shown only while the side panel is hidden)
-    $('latestTask').innerHTML = '';
-    const strong = document.createElement('strong');
-    strong.textContent = this.s.dead ? 'Game over: ' : gated ? 'Safety questions: ' : st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
-    const span = document.createElement('span');
-    span.textContent = `${taskText}  ${healthText}.` + (NET.on ? '  ' + partner : '');
-    const t = document.createElement('span'); t.className = 't-timer'; t.id = 'latestTimer'; t.setAttribute('aria-hidden','true');
-    $('latestTask').append(strong, span, t);
     if(this.pCarry) this.pCarry.setVisible(P.carry || P.kit).setFillStyle(hex(P.carry ? '--red' : '--yellow'));
     if(this.qCarry) this.qCarry.setVisible(Q.carry || Q.kit).setFillStyle(hex(Q.carry ? '--red' : '--yellow'));
     this.updateHealthBar();
@@ -131,12 +125,12 @@ const RenderMethods = {
 
   // Countdown shown on the task card (hidden from screen readers; they get a 5-second warning instead)
   showTimer(){
-    const lt = $('latestTimer');
-    if(this.s.timer === null){ $('timer').hidden = true; if(lt) lt.textContent = ''; return; }
+    const sign = $('sign'), timer = $('timer');
+    if(this.s.timer === null){ timer.hidden = true; sign.hidden = true; return; }
     const text = Math.max(0, this.s.timer).toFixed(1) + ' s';
-    $('timer').hidden = false;
-    $('timer').textContent = text;
-    if(lt) lt.textContent = text;
+    sign.hidden = false;
+    timer.hidden = false;
+    timer.textContent = text;
   },
 
   showEndScreen(secs){

@@ -64,7 +64,7 @@ function showLatest(msg, cls){
   bar.classList.remove('good', 'bad', 'urgent', 'flash');
   if(cls) bar.classList.add(cls);
   appendEventMessage(message, msg, cls);
-  void bar.offsetWidth;          // restart the highlight animation
+  void bar.offsetWidth;
   bar.classList.add('flash');
 }
 
