@@ -192,12 +192,25 @@ green - above 60, yellow - between 30 and 60, red - below 30.  */
 .quiz{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:auto;
   padding:max(1rem,env(safe-area-inset-top,0px)) 1rem max(1rem,env(safe-area-inset-bottom,0px));
   background:color-mix(in srgb,var(--ink) 60%,transparent)}
-.quiz-card{width:min(46rem,100%);max-height:100%;overflow:auto;background:var(--surface);color:var(--ink);
-  border:3px solid var(--ink);border-radius:8px;padding:1.1rem 1.3rem 1.3rem;outline:none}
-.quiz-top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;
-  padding-bottom:.6rem;margin-bottom:.8rem;border-bottom:2px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.quiz-card{width:min(46rem,100%);display:flex;flex-direction:column;overflow:hidden;
+  max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);
+  background:var(--surface);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:0;outline:none}
+/* The header (title + health) never scrolls away; only the question below it scrolls */
+.quiz-top{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:.4rem 1rem;flex-wrap:wrap;
+  padding:.8rem 1.3rem .7rem;border-bottom:2px solid color-mix(in srgb,var(--line) 25%,transparent)}
+#quizBody{flex:1 1 auto;min-height:0;overflow:auto;padding:1rem 1.3rem 1.3rem}
 .quiz-top h2{margin:0;font-size:1.25rem}
-.quiz-health{font-weight:700;font-variant-numeric:tabular-nums}
+.quiz-health{font-weight:700;font-variant-numeric:tabular-nums;padding:.1rem .5rem;border-radius:6px}
+.quiz-health.hit{animation:quizHit .9s ease-out}
+.quiz-bar{flex:1 0 100%;height:12px;border:2px solid #1b1b1f;border-radius:999px;background:#fff;overflow:hidden}
+.quiz-bar-fill{height:100%;width:100%;background:#3a8a5c;transition:width .4s ease-out,background-color .3s}
+.quiz-bar-fill.mid{background:#f5b638}
+.quiz-bar-fill.low{background:#c0392b}
+@keyframes quizHit{
+  0%{background:var(--red);color:#fff;transform:scale(1.15)}
+  100%{background:transparent;color:inherit;transform:scale(1)}
+}
+@media (prefers-reduced-motion: reduce){ .quiz-health.hit{animation:none} }
 .quiz-text{margin:.2rem 0 .9rem;white-space:pre-line;overflow-wrap:anywhere}
 .quiz-preface{padding:.55rem .75rem;border-left:6px solid var(--blue);background:var(--paper)}
 .quiz-fieldset{border:0;margin:0 0 .6rem;padding:0;min-width:0}
@@ -215,3 +228,8 @@ green - above 60, yellow - between 30 and 60, red - below 30.  */
 .quiz-feedback.bad{background:color-mix(in srgb,var(--red) 16%,#fff)}
 .quiz-feedback.warn{background:#fff}
 #quizSubmit{margin-top:.3rem}
+.quiz-links{margin:.2rem 0 1rem;padding-left:1.2rem;font-weight:700}
+.quiz-links li{margin:.35rem 0}
+.quiz-links a,.quiz-text a{color:var(--blue)}
+.quiz-poster{display:block;width:min(100%,32rem);height:auto;margin:0 auto 1rem;background:#fff;
+  border:2px solid var(--line);border-radius:6px}

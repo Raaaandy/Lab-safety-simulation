@@ -1,5 +1,5 @@
 // quiz-data.js: the safety questions that appear between the drill steps.
-// Wording is copied from the "ChemE Lab Simulation Lo-fi Prototype" Google Form.
+// Wording is based on the "ChemE Lab Simulation Lo-fi Prototype" Google Form.
 // To change a question, its answer or where it appears, you only need to edit this file.
 //
 // QUIZ        every question / info card, by id
@@ -7,8 +7,8 @@
 //
 // Question fields:
 //   kind     'single' (pick one), 'multi' (check all that apply), 'text' (typed answer), 'info' (read and continue)
-//   scope    'shared' = both players see it, and a wrong answer by EITHER player costs BOTH players health
-//            'solo'   = one player's own question, and a wrong answer only costs the player who answered
+//   scope    'shared' = a wrong answer costs BOTH players health, whoever answered
+//            'solo'   = a wrong answer only costs the player who answered
 //   title    heading of the card
 //   preface  (optional) text shown above the question
 //   prompt   the question
@@ -17,6 +17,7 @@
 //   correct  index (single) or list of indexes (multi) of the right options, counting from 0
 //   accept   (text only, optional) a RegExp the typed answer must match. Without it, any non-empty answer is accepted.
 //   long     (text only, optional) true = big text box instead of one line
+//   text / links / image   (info only) a paragraph, a list of {text, href} links, and a picture {src, alt}
 // text / title / preface may be a function (playerNumber, isTwoPlayer) => string.
 
 const QUIZ_PENALTY = 5;   // health lost for every incorrect answer (each retry that is wrong costs again)
@@ -25,11 +26,13 @@ const SOP_LINK = {text:'Standard Operating Procedure (SOP) for NaOH:', href:'htt
 
 const QUIZ = {
 
-  // ---------- Shared, before step 1 ----------
+  // ---------- Before step 1: joint questions ----------
+  // The joint questions (j1-j3) are each shown on ONE player's screen only, alternating, so the pair has to talk.
+  // A wrong answer on them costs both players.
   'i-spills': {kind:'info', scope:'shared', title:'Chemical Spills',
     text:'How well can you handle chemical spills in the UO Lab? Work together with your partner to answer the following questions.'},
 
-  q1: {kind:'multi', scope:'shared', title:'Chemical Spills',
+  j1: {kind:'multi', scope:'shared', title:'Chemical Spills',
     prompt:'How do you respond to a chemical spill? Check all that apply.',
     options:[
       'Use the eye wash or safety shower for however long until the person feels better',
@@ -40,7 +43,7 @@ const QUIZ = {
       'Check the Safety Data Sheet (SDS) and confirm with your lab supervisor before attempting cleanup'],
     correct:[1, 2, 3, 5]},
 
-  q2: {kind:'multi', scope:'shared', title:'Chemical Spills',
+  j2: {kind:'multi', scope:'shared', title:'Chemical Spills',
     prompt:'In the following scenario, you will be dealing with sodium hydroxide. Based on the Sodium Hydroxide (NaOH) Standard Operating Procedure (SOP), which of the following are actual hazards associated with this chemical? (Check all that apply)',
     link:SOP_LINK,
     options:[
@@ -52,27 +55,25 @@ const QUIZ = {
       'May be corrosive to metals'],
     correct:[0, 3, 5]},
 
-  // The form asks the pair to choose who is Player A / Player B. In the simulator that is decided by the room:
-  // Player 1 = Player A, Player 2 = Player B.
+  // Player 1 / Player 2 are decided by the room: the first player in the room is Player 1.
   'i-scenario': {kind:'info', scope:'shared', title:'Chemical Spills - Scenario',
     text:(pn, team) =>
-      (team ? `You are Player ${pn === 1 ? 'A' : 'B'}. Player 1 is Player A and Player 2 is Player B.`
-            : 'You are playing alone, so you will answer both Player A\u2019s and Player B\u2019s questions.') +
+      (team ? `You are Player ${pn}.` : 'You are playing alone, so you will answer both Player 1\u2019s and Player 2\u2019s questions.') +
       '\n\nYou and your partner will work together to respond to a chemical spill in a laboratory. Each player will receive different information, so you will need to communicate and make decisions together.' +
       '\n\nTwo Students, Maya and Aditi, are working in the lab on an experiment, and you and your partner are near them.',
     link:SOP_LINK},
 
-  q3: {kind:'single', scope:'shared', title:'Chemical Spills - Scenario',
+  j3: {kind:'single', scope:'shared', title:'Chemical Spills - Scenario',
     prompt:'Maya accidentally spills a concentrated Sodium Hydroxide (NaOH) solution in the lab. Some of the corrosive base splashes onto Aditi\u2019s forearm and lab coat sleeve, and a puddle forms on the floor. Aditi is still able to communicate and help. \n\nWhat should happen next?',
     options:[
       'Both players work together to clean up the floor spill first so no one slips, and then together help Aditi rinse off at the safety shower.',
-      'Player A helps Aditi rinse off in the safety shower, while Player B secures the spill area once they confirmed it is safe to clean.',
-      'Player A checks the Safety Data Sheet (SDS) to identify the chemical, while Player B immediately uses the spill kit to wipe up the floor before it spreads.',
+      'Player 1 helps Aditi rinse off in the safety shower, while Player 2 secures the spill area once they confirmed it is safe to clean.',
+      'Player 1 checks the Safety Data Sheet (SDS) to identify the chemical, while Player 2 immediately uses the spill kit to wipe up the floor before it spreads.',
       'Both players evacuate the immediate area, keep others away from the spill, and wait for the lab supervisor before taking any action.'],
     correct:1},
 
-  // ---------- Player A (Player 1) ----------
-  a1: {kind:'single', scope:'solo', title:'Chemical Spill - Player A',
+  // ---------- Player 1 ----------
+  p1q1: {kind:'single', scope:'solo', title:'Chemical Spill - Player 1',
     preface:'Discuss each question with your partner! Work together to answer the questions below on each of your screens.',
     prompt:'You are near Aditi. She says, \u201CThe chemical is on my arm and sleeve. It is starting to sting.\u201D After making sure you have on the proper protective gloves, what should you do first?',
     options:[
@@ -82,8 +83,8 @@ const QUIZ = {
       'Immediately help Aditi remove her contaminated lab coat/sleeve, guide her to the safety shower, and then have her rinse continuously for at least 15 minutes.'],
     correct:3},
 
-  a2: {kind:'multi', scope:'solo', title:'Chemical Spill - Player A',
-    preface:'You find the spill kit and pass it to Player B. The spill kit contains appropriate gloves, goggles, absorbent pads, a waste bag, and a bucket.\n\nThis information might be useful for later questions!',
+  p1q2: {kind:'multi', scope:'solo', title:'Chemical Spill - Player 1',
+    preface:'You find the spill kit and pass it to Player 2. The spill kit contains appropriate gloves, goggles, absorbent pads, a waste bag, and a bucket.\n\nThis information might be useful for later questions!',
     prompt:'While assisting Aditi, you notice she was not wearing adequate Personal Protective Equipment (PPE) for handling liquid chemicals. Although Maya\u2019s spill was accidental, proper PPE would have minimized Aditi\u2019s exposure to the spill. Select all of the following PPE items that provide essential protection in this wet-chemical scenario:',
     options:[
       'Latex or vinyl gloves',
@@ -94,13 +95,13 @@ const QUIZ = {
       'Surgical face mask'],
     correct:[1, 2, 3, 4]},
 
-  a3: {kind:'single', scope:'solo', title:'Chemical Spill - Player A',
-    prompt:'You and Player B decided you would be the one to report the incident. By what time do you need to report the incident to EH&S?',
+  p1q3: {kind:'single', scope:'solo', title:'Chemical Spill - Player 1',
+    prompt:'You and Player 2 decided you would be the one to report the incident. By what time do you need to report the incident to EH&S?',
     options:['Within 2 hours', 'Within 12 hours', 'Within 24 hours', 'Within 48 hours'],
     correct:2},
 
-  a4: {kind:'multi', scope:'solo', title:'Chemical Spill - Player A',
-    prompt:'You (Player A) is assisting Aditi, while your partner (Player B) has completed the authorized floor cleanup. The team must now make sure the incident is handled properly. Discuss with your partner. Which actions should be included in your response plan? (Select all that apply)',
+  p1q4: {kind:'multi', scope:'solo', title:'Chemical Spill - Player 1',
+    prompt:'You are assisting Aditi, while your partner has completed the authorized floor cleanup. The team must now make sure the incident is handled properly. Discuss with your partner. Which actions should be included in your response plan? (Select all that apply)',
     options:[
       'Ensure Aditi receives appropriate emergency assistance and medical evaluation.',
       'Arrange proper hazardous waste disposal for contaminated cleanup materials.',
@@ -108,8 +109,8 @@ const QUIZ = {
       'Reopen the lab bench and resume experimental work once visible liquid is absorbed and Aditi confirms her arm no longer stings.'],
     correct:[0, 1, 2]},
 
-  // ---------- Player B (Player 2) ----------
-  b1: {kind:'single', scope:'solo', title:'Chemical Spill - Player B',
+  // ---------- Player 2 ----------
+  p2q1: {kind:'single', scope:'solo', title:'Chemical Spill - Player 2',
     preface:'Discuss each question with your partner! Work together to answer the questions below on each of your screens.',
     prompt:'You are near the lab entrance. You can see the spill on the floor. Another student is about to walk into the area, but you cannot see whether Aditi was exposed. What should you do first?',
     options:[
@@ -119,8 +120,8 @@ const QUIZ = {
       'Leave the lab without informing anyone.'],
     correct:2},
 
-  b2: {kind:'multi', scope:'solo', title:'Chemical Spill - Player B',
-    prompt:'Aditi is receiving assistance at the safety shower, and others have been warned to stay away. Player A hands you the spill kit. Which conditions must be met before you begin cleaning the NaOH puddle on the floor? (Select all that apply)',
+  p2q2: {kind:'multi', scope:'solo', title:'Chemical Spill - Player 2',
+    prompt:'Aditi is receiving assistance at the safety shower, and others have been warned to stay away. Player 1 hands you the spill kit. Which conditions must be met before you begin cleaning the NaOH puddle on the floor? (Select all that apply)',
     options:[
       'As soon as the spill kit is available',
       'When the chemical has been identified and confirmed safe for cleanup',
@@ -129,7 +130,7 @@ const QUIZ = {
       'When the liquid begins to evaporate'],
     correct:[1, 2]},
 
-  b3: {kind:'multi', scope:'solo', title:'Chemical Spill - Player B',
+  p2q3: {kind:'multi', scope:'solo', title:'Chemical Spill - Player 2',
     prompt:'The lab supervisor confirms that the spill is suitable for trained personnel to clean. The team must also arrange proper hazardous waste disposal and report the incident. How should you clean the spill using what is in the spill kit?',
     options:[
       'Wear the SDS-recommended PPE (tightly fitting splash goggles and nitrile gloves).',
@@ -140,8 +141,8 @@ const QUIZ = {
       'Use compatible absorbent pads to collect the spill.'],
     correct:[0, 3, 5]},
 
-  b4: {kind:'multi', scope:'solo', title:'Chemical Spill - Player B',
-    prompt:'Your partner (Player A) is assisting Aditi, while you (Player B) have completed the authorized floor cleanup. The team must now make sure the incident is handled properly. Discuss with your partner. Which actions should be included in your response plan? (Select all that apply)',
+  p2q4: {kind:'multi', scope:'solo', title:'Chemical Spill - Player 2',
+    prompt:'Your partner is assisting Aditi, while you have completed the authorized floor cleanup. The team must now make sure the incident is handled properly. Discuss with your partner. Which actions should be included in your response plan? (Select all that apply)',
     options:[
       'Ensure Aditi receives appropriate emergency assistance and medical evaluation.',
       'Arrange proper hazardous waste disposal for contaminated cleanup materials.',
@@ -150,36 +151,51 @@ const QUIZ = {
     correct:[0, 1, 2]},
 
   // Typed answer: "arm", "sleeve" or "arm and sleeve" are all correct
-  b5: {kind:'text', scope:'solo', title:'Chemical Spill - Player B',
+  p2q5: {kind:'text', scope:'solo', title:'Chemical Spill - Player 2',
     prompt:'You\u2019re calling EH&S to report the spill\u2014 where did the chemical splash on Aditi\u2019s body?',
     accept:/\b(fore)?arms?\b|\bsleeves?\b/i},
 
-  // ---------- Shared, after the last step ----------
+  // ---------- After the last step: reflection (both players), then the resources ----------
   r1: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection',
     prompt:'Think back to the spill scenario. What kinds of barriers exist that make it difficult for someone (such as a wheelchair user or person with low vision) to adequately respond to a spill (e.g. access barriers for using the safety shower, eyewash, spill kit, or exit)?'},
 
   r2: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection',
     prompt:'Would you know what to do if a chemical was spilled on a student in a wheelchair? If a chemical was spilled on a prosthetic?'},
 
+  // The poster image is assets/spill_response_poster.png; alt is its text for screen readers
   'i-done': {kind:'info', scope:'shared', title:'Great job!',
-    text:'Fire Resources:\n[Resources coming soon]\n\nSpill Resources:\nManaging Lab Chemicals\nEyewashes and Safety Shower Training\nIncident Reporting\nSpill Poster'},
+    links:[
+      {text:'Managing Lab Chemicals', href:'https://research.washington.edu/research/required-training/managing-laboratory-chemicals/'},
+      {text:'Eyewashes and Safety Shower Training', href:'https://www.ehs.washington.edu/training/eyewashes-and-safety-showers-training-online'},
+      {text:'Incident Reporting', href:'https://www.ehs.washington.edu/workplace/incident-reporting'},
+      {text:'Spill Poster', href:'https://www.ehs.washington.edu/resource/spill-response-poster-884'}],
+    image:{src:'assets/spill_response_poster.png',
+      alt:'UW Environmental Health and Safety spill response poster. Call 911 for any life threatening emergency. S.W.I.M. for all spills: Stop the spill and cover it with absorbent material; Warn others; Isolate the spill and secure the area; Minimize your exposure by wearing PPE. For chemical spills: if exposed, use the eye wash or safety shower for 15 minutes; for large spills pull the fire alarm and evacuate; for small spills, trained personnel familiar with the chemical use the lab spill kit and wear PPE. EH&S spill assistance is available 24/7: 206.543.0467 during business hours, 206.685.8973 after hours. Radiological and biohazardous spill steps are also listed. Report all spills within 24 hours to EH&S.'}},
 };
 
 // Where each question appears. The key is the drill step that was just finished ('start' = before step 1).
-//   A       Player A's questions (Player 1)
-//   B       Player B's questions (Player 2)
-//   shared  asked of both players, after their own questions
-// While one player has questions, the other waits and is asked to discuss it with them.
-// Playing alone, you get A's, then B's, then the shared ones.
+//   P1      Player 1's questions
+//   P2      Player 2's questions
+//   both    shown to both players
+//   next    (optional) another gate that opens straight after this one, before the drill carries on
+// While one player has a question, the other waits and is asked to talk it over with them.
+// Playing alone, you get P1's, then P2's, then the "both" ones.
 // The step ids are the ones in STEPS (data.js): ppe, get, hood, return, kit, clean, eyewash, evac.
 const QUIZ_GATES = {
-  'start':         {shared:['i-spills', 'q1', 'q2', 'i-scenario', 'q3']},
-  'after:ppe':     {B:['b1']},
-  'after:get':     {A:['a1']},
-  'after:hood':    {B:['b2']},
-  'after:return':  {A:['a2']},
-  'after:kit':     {B:['b3']},
-  'after:clean':   {A:['a3']},
-  'after:eyewash': {B:['b4']},
-  'after:evac':    {A:['a4'], B:['b5'], shared:['r1', 'r2', 'i-done']},
+  // Before step 1. The joint questions alternate between the two players' screens: Player 1, Player 2, Player 1.
+  'start':          {both:['i-spills'],     next:'start:j1'},
+  'start:j1':       {P1:['j1'],             next:'start:j2'},
+  'start:j2':       {P2:['j2'],             next:'start:scenario'},
+  'start:scenario': {both:['i-scenario'],   next:'start:j3'},
+  'start:j3':       {P1:['j3']},
+
+  // Between the drill steps. Player 1 and Player 2 take turns.
+  'after:ppe':     {P2:['p2q1']},
+  'after:get':     {P1:['p1q1']},
+  'after:hood':    {P2:['p2q2']},
+  'after:return':  {P1:['p1q2']},
+  'after:kit':     {P2:['p2q3']},
+  'after:clean':   {P1:['p1q3']},
+  'after:eyewash': {P2:['p2q4']},
+  'after:evac':    {P1:['p1q4'], P2:['p2q5'], both:['r1', 'r2', 'i-done']},
 };

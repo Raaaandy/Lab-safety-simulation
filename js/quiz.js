@@ -38,8 +38,8 @@ const QuizMethods = {
     if(!cfg) return false;
     const team = this.team(), pending = {};
     for(const pn of this.players()){
-      const own = team ? ((pn === 1 ? cfg.A : cfg.B) || []) : [...(cfg.A || []), ...(cfg.B || [])];
-      pending[pn] = [...own, ...(cfg.shared || [])];
+      const own = team ? ((pn === 1 ? cfg.P1 : cfg.P2) || []) : [...(cfg.P1 || []), ...(cfg.P2 || [])];
+      pending[pn] = [...own, ...(cfg.both || [])];
     }
     if(!Object.values(pending).some(list => list.length)) return false;
     this.s.gate = {key, pending};
@@ -49,9 +49,11 @@ const QuizMethods = {
     return true;
   },
 
-  // Every player has answered: carry on with the next step
+  // Every player has answered: open the next gate in the chain if there is one, otherwise start the next step
   endGate(){
+    const cfg = QUIZ_GATES[this.s.gate.key];
     this.s.gate = null;
+    if(cfg && cfg.next && this.startGate(cfg.next)) return;
     this.enterStep();
   },
 
@@ -64,15 +66,29 @@ const QuizMethods = {
     else this.refreshHUD();
   },
 
-  // Player pn answered wrong (host / single player): shared questions cost both players, the rest only pn
+  // Player pn answered wrong (host / single player): shared questions cost both players, the rest only pn.
+  // If anyone's health hits 0, the game is over for everyone (checkDeath).
   quizWrong(pn, qid){
     const q = QUIZ[qid], h = this.s.health;
-    if(!q || !this.s.gate) return;
+    if(!q || !this.s.gate || this.s.dead) return;
     const both = q.scope === 'shared' && this.team();
     (both ? [1, 2] : [pn]).forEach(n => h[n] = Math.max(0, h[n] - QUIZ_PENALTY));
     if(this.team())
-      say(both ? `${pname(pn)} answered a shared question incorrectly. Both players lose ${QUIZ_PENALTY} health.`
+      say(both ? `${pname(pn)} answered a joint question incorrectly. Both players lose ${QUIZ_PENALTY} health.`
                : `${pname(pn)} answered a question incorrectly and loses ${QUIZ_PENALTY} health.`, 'bad', 3 - pn);
+    this.refreshHUD();
+    this.checkDeath();
+  },
+
+  // Health at 0 = dead. Both players (or just you, playing alone) have to restart. Host / single player only.
+  checkDeath(){
+    if(this.s.dead || this.s.done) return;
+    const dead = this.players().find(n => this.s.health[n] <= 0);
+    if(!dead) return;
+    this.s.dead = dead;
+    this.s.timer = null;
+    this.stopAlarm();
+    say(this.team() ? `Game over: ${pname(dead)}\u2019s health reached 0. Both players have to restart.` : 'Game over: your health reached 0. Restart to try again.', 'bad');
     this.refreshHUD();
   },
 
@@ -82,7 +98,7 @@ const QuizMethods = {
     if(!g) return;
     const mine = (g.pending[this.me] || []).filter(id => !this.quizDone.has(id));
     (g.pending[this.other] || []).forEach(id => {
-      if(QUIZ[id].scope !== 'shared' && !this.quizDone.has(id) && !mine.includes(id)) mine.push(id);
+      if(!this.quizDone.has(id) && !mine.includes(id)) mine.push(id);
     });
     g.pending = {[this.me]: mine};
     if(!mine.length) this.endGate(); else this.refreshHUD();
@@ -90,24 +106,60 @@ const QuizMethods = {
 
   // ---------- The dialog (runs every frame on both laptops) ----------
 
-  // Open, change or close the dialog so it matches the current gate
+  // Open, change or close the dialog so it matches the current state (dead, a gate, or nothing)
   syncQuiz(){
     const g = this.s.gate;
     let want = null, key = null;
-    if(g){
+    if(this.s.dead) key = '(dead)';
+    else if(g){
       const mine = (g.pending[this.me] || []).filter(id => !this.quizDone.has(id));
       want = mine[0] || null;
       key = want || '(waiting)';
     }
     if(key === this.quizShown){ if(key) this.updateQuizHealth(); return; }
     this.quizShown = key;
-    if(key) this.openQuiz(want); else this.closeQuiz();
+    if(key === '(dead)') this.openDeath();
+    else if(key) this.openQuiz(want);
+    else this.closeQuiz();
   },
 
+  // Health readout in the dialog header: number + bar, flashing red whenever it drops
   updateQuizHealth(){
-    const h = this.s.health;
-    const text = this.team() ? `Your health: ${h[this.me]}  \u00B7  ${pname(this.other)}: ${h[this.other]}` : `Your health: ${h[this.me]}`;
-    if(this.quizHealthText !== text){ this.quizHealthText = text; $('quizHealth').textContent = text; }
+    const h = this.s.health, mine = h[this.me];
+    const text = this.team() ? `Your health: ${mine}  \u00B7  ${pname(this.other)}: ${h[this.other]}` : `Your health: ${mine}`;
+    const el = $('quizHealth'), fill = $('quizBarFill');
+    if(this.quizHealthText !== text){
+      this.quizHealthText = text;
+      el.textContent = text;
+      if(this.quizLastHp != null && mine < this.quizLastHp){
+        el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+      }
+    }
+    this.quizLastHp = mine;
+    const pct = Math.max(0, Math.min(100, mine));
+    fill.style.width = pct + '%';
+    fill.classList.toggle('mid', pct <= 60 && pct > 30);
+    fill.classList.toggle('low', pct <= 30);
+  },
+
+  // Game over card: health reached 0. Restarting restarts the partner's game too.
+  openDeath(){
+    const dead = this.s.dead, body = $('quizBody');
+    const msg = !this.team() ? 'Your health reached 0. You have to restart the game.'
+              : dead === this.me ? `Your health reached 0. You and ${pname(this.other)} both have to restart the game.`
+              : `${pname(dead)}\u2019s health reached 0. You both have to restart the game.`;
+    body.replaceChildren();
+    $('quiz').hidden = false;
+    $('quizTitle').textContent = 'Game over';
+    this.pointerTarget = null; this.player.body.setVelocity(0);
+    this.quizState = null;
+    this.quizHealthText = null; this.quizLastHp = null; this.updateQuizHealth();
+    const btn = mk('button', {type:'button', id:'quizSubmit', textContent:'Restart game'});
+    btn.addEventListener('click', () => restartDrill());   // main.js
+    body.append(mk('p', {className:'quiz-text', textContent: msg}), btn);
+    if('speechSynthesis' in window) speechSynthesis.cancel();
+    speakText('Game over. ' + msg);
+    setTimeout(() => btn.focus(), 0);
   },
 
   // Show question qid, or the "waiting for your partner" card when qid is null
@@ -116,13 +168,13 @@ const QuizMethods = {
     body.replaceChildren();
     $('quiz').hidden = false;
     this.pointerTarget = null; this.player.body.setVelocity(0);
-    this.quizHealthText = null; this.updateQuizHealth();
+    this.quizHealthText = null; this.quizLastHp = null; this.updateQuizHealth();
     let focusEl, spoken;
 
     if(!qid){
       const who = this.team() ? pname(this.other) : 'your partner';
       $('quizTitle').textContent = `Waiting for ${who}`;
-      const msg = `${who} is answering a question. Talk it over with them; the drill continues once they are done.`;
+      const msg = `${who} is answering a question on their screen. Ask them to read it out, and talk it over; the drill continues once they are done.`;
       body.append(mk('p', {className:'quiz-text', textContent: msg}));
       this.quizState = null;
       focusEl = $('quizCard'); spoken = `Waiting for ${who}. ${msg}`;
@@ -136,9 +188,18 @@ const QuizMethods = {
       if(q.preface) form.append(mk('p', {className:'quiz-text quiz-preface', textContent: val(q.preface)}));
 
       if(q.kind === 'info'){
-        form.append(...[mk('p', {className:'quiz-text', textContent: val(q.text)}), link].filter(Boolean));
+        const parts = [];
+        if(q.text) parts.push(mk('p', {className:'quiz-text', textContent: val(q.text)}));
+        if(link) parts.push(link);
+        if(q.links) parts.push(mk('ul', {className:'quiz-links'}, q.links.map(l =>
+          mk('li', {}, mk('a', {href:l.href, target:'_blank', rel:'noopener', textContent:l.text})))));
+        if(q.image) parts.push(mk('a', {href:q.image.src, target:'_blank', rel:'noopener'},
+          mk('img', {className:'quiz-poster', src:q.image.src, alt:q.image.alt})));
+        form.append(...parts);
         this.quizState = {qid, solved:true};
-        spoken = [val(q.title), q.preface && val(q.preface), val(q.text)].filter(Boolean).join('. ');
+        spoken = [val(q.title), q.preface && val(q.preface), q.text && val(q.text),
+                  q.links && 'Links: ' + q.links.map(l => l.text).join(', '),
+                  q.image && 'The spill response poster is shown below.'].filter(Boolean).join('. ');
       } else {
         this.quizState = {qid, solved:false};
         let field;
@@ -226,7 +287,9 @@ const QuizMethods = {
     // Wrong: lose health (the host applies it) and try again
     const both = q.scope === 'shared' && this.team();
     if(this.guest) send({t:'quizwrong', qid:st.qid}); else this.quizWrong(this.me, st.qid);
-    const msg = `Incorrect. ${both ? 'Both players lose' : 'You lose'} ${QUIZ_PENALTY} health. Review your answer and try again.`;
+    // Playing alone or hosting, the new health is known right away; a guest sees it once the host's snapshot arrives
+    const now = this.guest ? '' : ` Your health is now ${this.s.health[this.me]}.`;
+    const msg = `Incorrect. ${both ? 'Both players lose' : 'You lose'} ${QUIZ_PENALTY} health.${now} Review your answer and try again.`;
     this.quizNote(msg, 'bad');
     log(msg, 'bad');
     beep(220, .25);

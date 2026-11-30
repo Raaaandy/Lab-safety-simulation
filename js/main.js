@@ -20,6 +20,17 @@ function placeObjectPhoto(){
   }
 }
 
+// Restart the drill for this player and, in two-player mode, the partner too. Used by the Restart button
+// and the "Game over" card (quiz.js).
+function restartDrill(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  lastSpoken = '';
+  send({t:'restart'});          // two-player: restart the partner's drill too
+  setPanelHidden(false);
+  NET.game.scene.getScene('lab').scene.restart();
+  $('game').focus();
+}
+
 function startGame(){
   $('lobby').hidden = true;
   $('main').hidden = false;
@@ -39,7 +50,9 @@ function startGame(){
 
   $('btnTutorialStart').onclick = () => {
     $('controlsTutorial').close();
-    $('game').focus();
+    // The first safety question may already be open behind the tutorial: give it the keyboard, not the map
+    const q = $('quiz'), f = q.hidden ? null : q.querySelector('input,textarea,button');
+    (f || $('game')).focus();
   };
   $('controlsTutorial').showModal();
   $('btnAct').onclick  = () => scene().act();
@@ -47,14 +60,7 @@ function startGame(){
   $('btnZoomIn').onclick = () => scene().setMapZoom(scene().cameras.main.zoom + .5);
   $('btnZoomOut').onclick = () => scene().setMapZoom(scene().cameras.main.zoom - .5);
   $('btnZoomReset').onclick = () => scene().setMapZoom(1);
-  $('btnRestart').onclick = () => {
-    if('speechSynthesis' in window) speechSynthesis.cancel();
-    lastSpoken = '';
-    send({t:'restart'});          // two-player: restart the partner's drill too
-    setPanelHidden(false);
-    scene().scene.restart();
-    $('game').focus();
-  };
+  $('btnRestart').onclick = restartDrill;
   // Show / hide the side panel. The map grows to fill the space; the task moves into the "Latest" bar.
   $('btnPanel').onclick = () => {
     setPanelHidden(!$('main').classList.contains('panel-hidden'));

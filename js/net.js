@@ -98,7 +98,7 @@ const NetMethods = {
   // What the host shares with the guest
   snapshot(){
     const s = this.s;
-    return {run:s.run, step:s.step, health:s.health, gate:s.gate, spill:s.spill, timer:s.timer, timerFailed:s.timerFailed,
+    return {run:s.run, step:s.step, health:s.health, gate:s.gate, dead:s.dead, spill:s.spill, timer:s.timer, timerFailed:s.timerFailed,
             warned:s.warned, done:s.done, splashed:s.splashed, secs:s.secs, flags:s.flags, violations:s.violations,
             elapsed:(this.time.now - s.t0) / 1000, ps:this.ps};
   },
@@ -107,14 +107,14 @@ const NetMethods = {
   applyShare(sh){
     if(!sh || sh.run === NET.staleRun) return;
     NET.lastRun = sh.run;
-    const key = JSON.stringify([sh.step, sh.health, sh.gate, sh.spill, sh.splashed, sh.done, sh.ps]);
+    const key = JSON.stringify([sh.step, sh.health, sh.gate, sh.dead, sh.spill, sh.splashed, sh.done, sh.ps]);
     // While a question gate is open the host has already counted the next step, but it has not started yet
     const gated = !!sh.gate;
     const stepChanged = !gated && sh.step !== this.shownStep;
     const warned = this.s.warned && !stepChanged;
     Object.assign(this.s, sh, {t0:this.time.now - sh.elapsed*1000, warned});
     this.ps = sh.ps;
-    if(gated) this.stopAlarm();
+    if(gated || sh.dead) this.stopAlarm();
     if(stepChanged){
       this.shownStep = sh.step;
       this.stepFx();

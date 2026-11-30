@@ -100,9 +100,9 @@ const RenderMethods = {
     const st = this.step, P = this.ps[this.me], Q = this.ps[this.other], gated = !!this.s.gate;
     const hp = this.s.health, mine = hp[this.me];
     const healthText = 'Health ' + mine + (this.team() ? `, partner ${hp[this.other]}` : '');
-    const taskText = gated ? 'Answer the safety questions to continue.'
+    const taskText = this.s.dead ? 'Game over. Restart to try again.' : gated ? 'Answer the safety questions to continue.'
                    : st ? this.stepText() : `Drill finished. Health ${mine}/100.`;
-    const stepLabel = gated ? 'Safety questions' : st ? `Step ${this.s.step+1} of ${STEPS.length}` : 'Complete';
+    const stepLabel = this.s.dead ? 'Game over' : gated ? 'Safety questions' : st ? `Step ${this.s.step+1} of ${STEPS.length}` : 'Complete';
     $('stepNo').textContent = stepLabel;
     $('task').textContent = taskText;
     $('sign').classList.toggle('urgent', !!(st && st.urgent && !gated));
@@ -119,7 +119,7 @@ const RenderMethods = {
     // Task line in the "Latest" bar (shown only while the side panel is hidden)
     $('latestTask').innerHTML = '';
     const strong = document.createElement('strong');
-    strong.textContent = gated ? 'Safety questions: ' : st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
+    strong.textContent = this.s.dead ? 'Game over: ' : gated ? 'Safety questions: ' : st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
     const span = document.createElement('span');
     span.textContent = `${taskText}  ${healthText}.` + (NET.on ? '  ' + partner : '');
     const t = document.createElement('span'); t.className = 't-timer'; t.id = 'latestTimer'; t.setAttribute('aria-hidden','true');

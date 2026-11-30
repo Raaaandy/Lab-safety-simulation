@@ -17,6 +17,7 @@ const RuleMethods = {
     if(pn === this.me) this.cameras.main.shake(180, .004);
     send({t:'fx', shake: pn !== this.me});
     this.refreshHUD();
+    this.checkDeath();   // quiz.js: health 0 = game over
   },
 
   // Running (holding Shift for more than 0.8 s). Checked on each laptop for its own player;

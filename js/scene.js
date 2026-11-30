@@ -28,7 +28,7 @@ class Lab extends Phaser.Scene{
     // Game state. Everything that changes during a drill lives here.
     // splashed: which player gets the eye splash. ps: what each player has on or is carrying.
     // health: each player's own health (violations cost 10, wrong quiz answers cost 5). gate: the open question gate, or null.
-    this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, splashed:this.me,
+    this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, dead:null, splashed:this.me,
               flags:{}, violations:[], timer:null, t0:this.time.now, runT:0, done:false};
     const fresh = () => ({ppe:false, carry:false, kit:false, out:false});
     this.ps = {1:fresh(), 2:fresh()};
@@ -110,6 +110,7 @@ class Lab extends Phaser.Scene{
     if(this.updateNet()) return;    // net.js: partner, messages, host snapshot (does nothing in single-player)
     this.pTag.setPosition(this.player.x, this.player.y - DOT_R - 12);
     this.syncQuiz();                // quiz.js: open / close the question dialog for the current gate
+    if(this.s.dead){ this.player.body.setVelocity(0); return; }   // health reached 0: frozen until Restart
     if(this.s.done) return;
     if(this.s.gate){ this.player.body.setVelocity(0); return; }   // the drill is paused while questions are open
     const dt = delta / 1000;

@@ -55,7 +55,7 @@ const DrillMethods = {
     pos = pos || {x:this.player.x, y:this.player.y};
     if(pn === this.me) this.showPic(this.nearest(38, pos));
     if(this.guest && pn === this.me){ if(!this.s.done) send({t:'act', x:pos.x, y:pos.y}); return; }
-    if(this.s.done || this.s.gate) return;
+    if(this.s.done || this.s.gate || this.s.dead) return;
     const st = this.step, P = this.ps[pn], team = this.team(), at = ids => this.nearObj(ids, 38, pos);
 
     switch(st.id){
