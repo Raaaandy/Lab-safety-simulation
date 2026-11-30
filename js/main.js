@@ -34,6 +34,7 @@ function startGame(){
   $('lobby').hidden = true;
   $('main').hidden = false;
   $('btnPanel').hidden = false;
+  bindEventLogDownloads();
   bindSettings();
   bindQuiz();
   const game = NET.game = new Phaser.Game({

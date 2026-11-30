@@ -58,9 +58,10 @@ const QuizMethods = {
   },
 
   // Player pn finished a question (host / single player)
-  quizOk(pn, qid){
+  quizOk(pn, qid, summary=null, details=[]){
     const g = this.s.gate;
     if(!g) return;
+    if(summary) log(`${pname(pn)}: ${summary}`, 'good', details);
     g.pending[pn] = (g.pending[pn] || []).filter(id => id !== qid);
     if(this.players().every(n => !(g.pending[n] || []).length)) this.endGate();
     else this.refreshHUD();
@@ -68,12 +69,13 @@ const QuizMethods = {
 
   // Player pn answered wrong (host / single player): shared questions cost both players, the rest only pn.
   // If anyone's health hits 0, the game is over for everyone (checkDeath).
-  quizWrong(pn, qid){
+  quizWrong(pn, qid, summary=null, details=[]){
     const q = QUIZ[qid], h = this.s.health;
     if(!q || !this.s.gate || this.s.dead) return;
     const both = q.scope === 'shared' && this.team();
     (both ? [1, 2] : [pn]).forEach(n => h[n] = Math.max(0, h[n] - QUIZ_PENALTY));
-    if(this.team())
+    if(summary) log(`${pname(pn)}: ${summary}`, 'bad', details);
+    if(this.team() && !summary)
       say(both ? `${pname(pn)} answered a joint question incorrectly. Both players lose ${QUIZ_PENALTY} health.`
                : `${pname(pn)} answered a question incorrectly and loses ${QUIZ_PENALTY} health.`, 'bad', 3 - pn);
     this.refreshHUD();
@@ -261,37 +263,67 @@ const QuizMethods = {
     const q = QUIZ[st.qid], form = $('quizForm');
     if(st.solved) return this.quizContinue();
 
-    let ok;
+    let ok, picked=[], response='';
     if(q.kind === 'text'){
-      const v = form.elements.ans.value.trim();
-      if(!v) return this.quizNote('Please type an answer before submitting.', 'warn');
-      ok = q.accept ? q.accept.test(v) : true;
+      response = form.elements.ans.value.trim();
+      if(!response) return this.quizNote('Please type an answer before submitting.', 'warn');
+      ok = q.accept ? q.accept.test(response) : true;
     } else {
-      const picked = [...form.querySelectorAll('input[name="ans"]:checked')].map(i => +i.value).sort((a, b) => a - b);
+      picked = [...form.querySelectorAll('input[name="ans"]:checked')].map(i => +i.value).sort((a, b) => a - b);
       if(!picked.length) return this.quizNote(q.kind === 'multi' ? 'Select at least one answer.' : 'Select one answer.', 'warn');
       const want = [].concat(q.correct).sort((a, b) => a - b);
       ok = picked.length === want.length && picked.every((v, i) => v === want[i]);
+    }
+
+    const title = typeof q.title === 'function' ? q.title(this.me, this.team()) : q.title;
+    const details = [`Question: ${title}`, `Prompt: ${q.prompt}`];
+    if(q.kind === 'text'){
+      details.push(`Response: ${response}`);
+      details.push(q.accept ? `Answer check: ${ok ? 'accepted' : 'not accepted'}.`
+                            : 'Answer check: recorded; no automatic answer key is configured.');
+    }else{
+      const correct = [].concat(q.correct);
+      q.options.forEach((option, index) => {
+        const selected = picked.includes(index), isCorrect = correct.includes(index);
+        const status = selected
+          ? (isCorrect ? 'selected; correct answer' : 'selected; incorrect option')
+          : (isCorrect ? 'not selected; correct answer missed' : 'not selected; incorrect option');
+        details.push(`Option ${index + 1} (${status}): ${option}`);
+      });
+      details.push(`Answer key: ${correct.map(index => `${index + 1}. ${q.options[index]}`).join('; ')}`);
     }
 
     if(ok){
       st.solved = true;
       form.querySelectorAll('input,textarea').forEach(i => i.disabled = true);
       $('quizSubmit').textContent = 'Continue';
-      const msg = q.accept || q.kind !== 'text' ? 'Correct.' : 'Thanks for your reflection.';
+      const msg = q.kind === 'text' && !q.accept ? `Response recorded: ${title}.` : `Correct answer: ${title}.`;
       this.quizNote(msg, 'good');
-      if(q.kind !== 'text' || q.accept) log('Correct.', 'good');
+      details.push('Result: correct.');
+      st.reportSummary = msg;
+      st.reportDetails = details;
+      log(msg, 'good', details);
       $('quizSubmit').focus();
       return;
     }
 
     // Wrong: lose health (the host applies it) and try again
     const both = q.scope === 'shared' && this.team();
-    if(this.guest) send({t:'quizwrong', qid:st.qid}); else this.quizWrong(this.me, st.qid);
+    const affected = both ? [1, 2] : [this.me];
+    const healthBefore = Object.fromEntries(affected.map(pn => [pn, this.s.health[pn]]));
+    details.push(`Deduction: -${QUIZ_PENALTY} health${both ? ' for both players' : ''}.`);
+    affected.forEach(pn => details.push(
+      `${this.team() ? pname(pn) : 'Health'}: ${healthBefore[pn]} -> ${Math.max(0, healthBefore[pn] - QUIZ_PENALTY)}.`
+    ));
+    details.push('Result: incorrect; review the answer and try again.');
+    const penaltyTarget = both ? 'both players' : this.team() ? pname(this.me) : 'your health';
+    const summary = `Incorrect answer: ${title}. Deduction: -${QUIZ_PENALTY} health from ${penaltyTarget}.`;
+    if(this.guest) send({t:'quizwrong', qid:st.qid, summary, details}); else this.quizWrong(this.me, st.qid);
     // Playing alone or hosting, the new health is known right away; a guest sees it once the host's snapshot arrives
     const now = this.guest ? '' : ` Your health is now ${this.s.health[this.me]}.`;
-    const msg = `Incorrect. ${both ? 'Both players lose' : 'You lose'} ${QUIZ_PENALTY} health.${now} Review your answer and try again.`;
+    const msg = `${summary}${now} Review your answer and try again.`;
     this.quizNote(msg, 'bad');
-    log(msg, 'bad');
+    log(msg, 'bad', details);
     beep(220, .25);
     this.cameras.main.shake(180, .004);
     this.updateQuizHealth();
@@ -303,6 +335,7 @@ const QuizMethods = {
     if(!st) return;
     this.quizState = null;
     this.quizDone.add(st.qid);          // so a snapshot from before the host heard about it doesn't reopen it
-    if(this.guest) send({t:'quizok', qid:st.qid}); else this.quizOk(this.me, st.qid);
+    if(this.guest) send({t:'quizok', qid:st.qid, summary:st.reportSummary, details:st.reportDetails});
+    else this.quizOk(this.me, st.qid);
   },
 };

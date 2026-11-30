@@ -61,10 +61,15 @@ summary{cursor:pointer;font-weight:600}
 </div>
 <details open>
   <summary>Event log</summary>
+  <div class="bar" role="group" aria-label="Download event log">
+    <button id="btnDownloadLogMd" type="button">Download Markdown</button>
+    <button id="btnDownloadLogWord" type="button">Download Word</button>
+  </div>
   <ul id="log"></ul>
 </details>
 <div id="sr" class="sr" role="log" aria-live="polite"></div>
 
+<script src="js/event-export.js"></script>
 <script>
 // ================= Floor plan data (traced from BNS_035_Floor_Plan.pdf, ~1 px = 1.8 cm) =================
 const M_PER_PX = 0.018;
@@ -164,8 +169,15 @@ function speakText(msg){
 // Browsers block speech until the first key press or tap, so repeat the last message once that happens.
 function firstGesture(){ if(heardGesture) return; heardGesture=true; if(speak&&lastSpoken&&'speechSynthesis' in window&&!speechSynthesis.speaking) speakText(lastSpoken); }
 window.addEventListener('keydown',firstGesture); window.addEventListener('pointerdown',firstGesture);
-function domLog(msg,cls){
-  const li=document.createElement('li'); li.textContent=msg; if(cls) li.className=cls; $('log').prepend(li);
+function domLog(msg,cls,details=[]){
+  const li=document.createElement('li'); li.textContent=msg; if(cls) li.className=cls;
+  li.dataset.exportText=JSON.stringify([msg,...details]);
+  if(details.length){
+    const list=document.createElement('ul');
+    details.forEach(detail=>{ const item=document.createElement('li'); item.textContent=detail; list.append(item); });
+    li.append(list);
+  }
+  $('log').prepend(li);
   announce(msg); speakText(msg);
 }
 let actx;
@@ -407,7 +419,7 @@ class Lab extends Phaser.Scene{
     this.cameras.main.setZoom(this.zoomPick); }
   toggleMap(){ this.mini.setVisible(!this.mini.visible); }
 
-  say(text,kind){ this.lastMsg={text,kind,id:Math.random()}; domLog(text,kind==='alert'?'bad':kind); }
+  say(text,kind,details=[]){ this.lastMsg={text,kind,id:Math.random()}; domLog(text,kind==='alert'?'bad':kind,details); }
   get step(){ return STEPS[this.s.step]; }
   feet(){ return this.player.body.center; }
 
@@ -422,14 +434,16 @@ class Lab extends Phaser.Scene{
     this.say(st.text, st.urgent?'alert':null);
   }
   advance(msg){
-    if(msg) this.say(msg,'good'); beep(1320,.08,2,'triangle');
+    if(msg) this.say(msg,'good',[`Correct operation: ${this.step.text}`,`Result: ${msg}`]); beep(1320,.08,2,'triangle');
     if(this.step&&this.step.id==='evac'&&this.alarm) this.alarm.remove();
     this.s.step++; this.enterStep();
   }
   violate(key,msg){
     if(this.s.flags[key]) return; this.s.flags[key]=true;
+    const before=this.s.score;
     this.s.score=Math.max(0,this.s.score-10); this.s.violations.push(msg);
-    this.say('Violation: '+msg,'bad'); beep(200,.3); this.cameras.main.shake(180,.004);
+    this.say(`Violation: ${msg} (-10 points).`,'bad',[`Deduction: -10 points.`,`Score: ${before} -> ${this.s.score}.`]);
+    beep(200,.3); this.cameras.main.shake(180,.004);
   }
   nearObj(ids,d=20){ const f=this.feet(); return OBJ.find(o=>ids.includes(o.id)&&distToRect(f.x,f.y,o)<=d); }
   nearest(d=20){ const f=this.feet(); let best=null,bd=d; OBJ.forEach(o=>{ const k=distToRect(f.x,f.y,o); if(k<=bd){bd=k;best=o;} }); return best; }
@@ -627,6 +641,7 @@ function boot(){
   const game=new Phaser.Game({ type:Phaser.AUTO, parent:'game', backgroundColor:'#3d6b2a', pixelArt:true,
     physics:{default:'arcade',arcade:{debug:false}}, scale:{mode:Phaser.Scale.RESIZE,width:'100%',height:'100%'}, scene:[Lab,Hud] });
   const L=()=>game.scene.getScene('lab');
+  bindEventLogDownloads();
   $('btnAct').onclick=()=>L().act(); $('btnDesc').onclick=()=>L().describe(); $('btnMap').onclick=()=>L().toggleMap();
   $('btnRestart').onclick=()=>{ if('speechSynthesis' in window) speechSynthesis.cancel(); lastSpoken=''; L().scene.restart(); $('game').focus(); };
   $('game').focus();

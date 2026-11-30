@@ -83,8 +83,11 @@ aside{display:flex;flex-direction:column;gap:1rem;min-width:0}
 #log li.bad{background:color-mix(in srgb,var(--red) 16%,#fff)}
 #log li:first-child{background:#fff4bf;color:#000}
 #log li.urgent{border-left:4px solid #000;padding-left:.45rem}
+.event-details{margin:.35rem 0 0;padding-left:1.5rem;font-size:.88em;font-weight:400;white-space:pre-wrap}
+.event-details li{padding:.12rem 0;border:0!important}
 .feedback-icon{display:inline-block;font-size:1.2em;font-weight:900;line-height:1;min-width:1.15em}
 .btns{display:flex;gap:.5rem;flex-wrap:wrap}
+.event-log-downloads{margin-bottom:.5rem}
 button{font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--surface);color:var(--ink);
   border-radius:6px;padding:.45rem .9rem;cursor:pointer;min-height:44px}
 button:hover{background:var(--ink);color:var(--paper)}

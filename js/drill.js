@@ -43,7 +43,7 @@ const DrillMethods = {
   // the drill pauses for them first and the next step starts once everyone has answered.
   advance(msg){
     const done = this.step;
-    if(msg) say(msg, 'good');
+    if(msg) say(msg, 'good', 0, [`Correct operation: ${this.stepText()}`, `Result: ${msg}`]);
     this.s.step++;
     if(!this.startGate('after:' + done.id)) this.enterStep();
   },

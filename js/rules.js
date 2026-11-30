@@ -10,9 +10,13 @@ const RuleMethods = {
     if(this.team()){ key += '-p' + pn; msg = `${pname(pn)}: ${msg}`; }
     if(this.s.flags[key]) return;
     this.s.flags[key] = true;
+    const before = this.s.health[pn];
     this.s.health[pn] = Math.max(0, this.s.health[pn] - 10);
+    const after = this.s.health[pn];
     this.s.violations.push(msg);
-    say('Violation: ' + msg, 'bad');
+    const who = this.team() ? pname(pn) : 'Your';
+    say(`Violation: ${msg} (-10 health).`, 'bad', 0,
+      [`Deduction: -10 health for ${this.team() ? who : 'you'}.`, `Health: ${before} -> ${after}.`]);
     beep(220, .25);
     if(pn === this.me) this.cameras.main.shake(180, .004);
     send({t:'fx', shake: pn !== this.me});
