@@ -48,16 +48,16 @@ const RenderMethods = {
     // objects rotate the label, so their text box dimensions are swapped first.
     this.labels.forEach(t => t.destroy()); this.labels = [];
     const ink = css('--ink');
-    OBJ.filter(o => o.label && o.mapVisible !== false).forEach(o => {
-      const vertical = o.h > o.w*1.5 || o.id === 'benchT';
-      const textW = Math.max(1, (vertical ? o.h : o.w) - 10);
-      const textH = Math.max(1, (vertical ? o.w : o.h) - 10);
-      // Keep two lines within the available height; use the largest practical
-      // type size while preserving a readable floor on unusually small items.
-      const fontSize = o.kind === 'cubby' ? 16 : Math.max(8, Math.min(16, Math.floor(textH / 2.3)));
+    OBJ.filter(o => o.label).forEach(o => {
+      // Keep explicitly wrapped labels horizontal; rotating them would turn
+      // their separate lines into side-by-side text.
+      const vertical = (o.verticalLabel ?? (o.h > o.w*1.5)) && !o.label.includes('\n');
+      const labelLength = vertical ? o.h : o.w;
+      const labelThickness = vertical ? o.w : o.h;
       const t = this.add.text(o.x+o.w/2, o.y+o.h/2, o.label, {fontFamily:'Atkinson Hyperlegible, sans-serif',
-        fontSize: `${fontSize}px`, fontStyle:'bold', color:ink, align:'center',
-        wordWrap:{width:textW, useAdvancedWrap:true}, maxLines:2, lineSpacing:0}).setOrigin(.5);
+        fontSize: labelLength<30 || labelThickness<20 ? '13px' : '18px', fontStyle:'bold', color:ink, align:'center',
+        padding:{top:5, bottom:5},
+        wordWrap:{width:Math.max(12, labelLength-4), useAdvancedWrap:true}}).setOrigin(.5);
       if(vertical) t.setAngle(-90);
       this.labels.push(t);
     });
