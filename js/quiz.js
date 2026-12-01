@@ -169,7 +169,7 @@ const QuizMethods = {
     setTimeout(() => btn.focus(), 0);
   },
 
-  // Show question qid, or the "waiting for your partner" card when qid is null
+    // Show question qid, or the "waiting for your partner" card when qid is null
   openQuiz(qid){
     const body = $('quizBody'), val = v => typeof v === 'function' ? v(this.me, this.team()) : v;
     body.replaceChildren();
@@ -190,9 +190,10 @@ const QuizMethods = {
       $('quizTitle').textContent = val(q.title);
       const form = mk('form', {id:'quizForm', noValidate:true});
       form.addEventListener('submit', ev => { ev.preventDefault(); this.submitQuiz(); });
-      const link = q.link && mk('p', {className:'quiz-text'}, q.link.text + ' ',
+
+      const link = q.link && mk('p', {id:'quizLink', className:'quiz-text'}, q.link.text + ' ',
                                  mk('a', {href:q.link.href, target:'_blank', rel:'noopener', textContent:q.link.href}));
-      if(q.preface) form.append(mk('p', {className:'quiz-text quiz-preface', textContent: val(q.preface)}));
+      if(q.preface) form.append(mk('p', {id:'quizPreface', className:'quiz-text quiz-preface', textContent: val(q.preface)}));
 
       if(q.kind === 'info'){
         const parts = [];
@@ -202,7 +203,7 @@ const QuizMethods = {
           mk('li', {}, mk('a', {href:l.href, target:'_blank', rel:'noopener', textContent:l.text})))));
         if(q.image) parts.push(mk('a', {href:q.image.src, target:'_blank', rel:'noopener'},
           mk('img', {className:'quiz-poster', src:q.image.src, alt:q.image.alt})));
-        form.append(...parts);
+        form.append(mk('div', {id:'quizInfo'}, ...parts));         
         this.quizState = {qid, solved:true};
         spoken = [val(q.title), q.preface && val(q.preface), q.text && val(q.text),
                   q.links && 'Links: ' + q.links.map(l => l.text).join(', '),
@@ -215,15 +216,19 @@ const QuizMethods = {
           if(q.long) input.rows = 5; else input.type = 'text';
           field = mk('div', {}, mk('label', {htmlFor:'quizText', className:'quiz-prompt', textContent:q.prompt}), link, input);
           focusEl = input;
+          if(q.preface) input.setAttribute('aria-describedby', 'quizPreface');
           spoken = [val(q.title), q.preface && val(q.preface), q.prompt].filter(Boolean).join('. ');
         } else {
           const multi = q.kind === 'multi';
           field = mk('fieldset', {className:'quiz-fieldset'},
             mk('legend', {className:'quiz-prompt', textContent:q.prompt}), link,
-            mk('p', {className:'quiz-instr', textContent: multi ? 'Check all that apply.' : 'Mark only one oval.'}),
+            mk('p', {id:'quizInstr', className:'quiz-instr', textContent: multi ? 'Check all that apply.' : 'Mark only one oval.'}),   // 5d: id
             q.options.map((txt, i) => mk('div', {className:'quiz-opt'},
               mk('input', {type: multi ? 'checkbox' : 'radio', name:'ans', value:String(i), id:'quizOpt' + i}),
-              mk('label', {htmlFor:'quizOpt' + i, textContent:txt}))));
+              mk('label', {htmlFor:'quizOpt' + i}, txt,
+                multi && mk('span', {className:'sr', textContent:` (option ${i + 1} of ${q.options.length})`})))));
+          field.setAttribute('aria-describedby',
+            [q.preface && 'quizPreface', q.link && 'quizLink', 'quizInstr'].filter(Boolean).join(' '));
           focusEl = field.querySelector('input');
           spoken = [val(q.title), q.preface && val(q.preface), q.prompt, (multi ? 'Check all that apply.' : 'Choose one.'),
                     'Options: ' + q.options.map((o, i) => `${i + 1}, ${o}`).join('. ')].filter(Boolean).join('. ');
@@ -233,6 +238,8 @@ const QuizMethods = {
       const feedback = mk('p', {id:'quizFeedback', className:'quiz-feedback', hidden:true});
       feedback.setAttribute('role', 'alert');
       const submit = mk('button', {type:'submit', id:'quizSubmit', textContent: q.kind === 'info' ? 'Continue' : 'Submit answer'});
+      // 5c: the Continue button is described by the card's text, so it is read when the button gets focus
+      if(q.kind === 'info') submit.setAttribute('aria-describedby', (q.preface ? 'quizPreface ' : '') + 'quizInfo');
       form.append(feedback, submit);
       body.append(form);
       if(q.kind === 'info') focusEl = submit;

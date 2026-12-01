@@ -60,13 +60,13 @@
   </div>
     <section class="latest" id="latest" aria-label="Latest event">
       <div class="latest-task" id="latestTask" hidden></div>
-      <div class="latest-label">Latest</div>
+      <h2 class="latest-label">Latest</h2>
       <p class="latest-msg" id="latestMsg">Loading…</p>
     </section>
     <!-- Screen reader announcements. Kept outside the side panel so they still work when the panel is hidden. -->
     <div id="sr" class="sr" role="log" aria-live="polite"></div>
   </div>
-  <aside id="panel">
+  <aside id="panel" aria-label="Game panel">
     
   <button id="btnSettings" class="settings-toggle" type="button"
         aria-expanded="false" aria-controls="settingsPanel">
@@ -98,7 +98,7 @@
   </section>
 </div>
     <section class="sign" id="sign">
-      <div class="step" id="stepNo">Step 1 of 8</div>
+      <h2 class="step" id="stepNo">Step 1 of 8</h2>
       <p class="task" id="task">Loading…</p>
       <div class="timer" id="timer" aria-hidden="true" hidden></div>
     </section>
@@ -119,7 +119,7 @@
     </section>
     <section class="box">
       <h2>Event Log</h2>
-      <ul id="log"></ul>
+      <ul id="log" role="list"></ul>
       <div class="btns" style="margin-top:.6rem">
         <button id="btnReportDoc" type="button">Download report (Word)</button>
         <button id="btnReportMd" type="button">Download report (Markdown)</button>
@@ -127,7 +127,7 @@
     </section>
   </aside>
   <figure id="objPicBox" class="box" hidden>
-    <h2>Object photo</h2>
+    <h2>Object Photo</h2>
     <div class="obj-pic-frame">
       <img id="objPic" alt="">
       <img id="objPicOverlay" class="obj-pic-overlay" alt="" hidden>

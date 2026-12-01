@@ -56,7 +56,8 @@ const AwarenessMethods = {
       overlay.removeAttribute('src');
       overlay.alt = '';
     }
-    $('objPicCap').textContent = o.label;
+    const desc = [$('objPic').alt, overlay.hidden ? '' : overlay.alt].filter(Boolean).join(' ');
+    announce('Photo: ' + desc);
   },
 
   // Show the picture for whatever the player is standing next to (called when E is pressed)
