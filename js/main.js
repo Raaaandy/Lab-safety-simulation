@@ -61,6 +61,8 @@ function startGame(){
   $('btnZoomOut').onclick = () => scene().setMapZoom(scene().cameras.main.zoom - .5);
   $('btnZoomReset').onclick = () => scene().setMapZoom(1);
   $('btnRestart').onclick = restartDrill;
+  $('btnReportDoc').onclick = () => downloadReport('doc');   // report.js
+  $('btnReportMd').onclick  = () => downloadReport('md');
   // Show / hide the side panel. The map grows to fill the space; the task moves into the "Latest" bar.
   $('btnPanel').onclick = () => {
     setPanelHidden(!$('main').classList.contains('panel-hidden'));

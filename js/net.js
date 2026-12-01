@@ -99,7 +99,7 @@ const NetMethods = {
   snapshot(){
     const s = this.s;
     return {run:s.run, step:s.step, health:s.health, gate:s.gate, dead:s.dead, spill:s.spill, timer:s.timer, timerFailed:s.timerFailed,
-            warned:s.warned, done:s.done, splashed:s.splashed, secs:s.secs, flags:s.flags, violations:s.violations,
+            warned:s.warned, done:s.done, splashed:s.splashed, secs:s.secs, flags:s.flags, violations:s.violations, mistakes:s.mistakes,
             elapsed:(this.time.now - s.t0) / 1000, ps:this.ps};
   },
 
@@ -132,7 +132,7 @@ const NetMethods = {
     else if(m.t === 'act' && !this.guest) this.act(this.other, {x:m.x, y:m.y});
     else if(m.t === 'run' && !this.guest) this.violate(m.key, m.msg, this.other);
     else if(m.t === 'quizok' && !this.guest) this.quizOk(this.other, m.qid);
-    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid);
+    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid, m.answer);
     else if(m.t === 'restart'){
       if('speechSynthesis' in window) speechSynthesis.cancel();
       lastSpoken = '';

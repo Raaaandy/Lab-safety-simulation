@@ -17,6 +17,7 @@
 //   correct  index (single) or list of indexes (multi) of the right options, counting from 0
 //   accept   (text only, optional) a RegExp the typed answer must match. Without it, any non-empty answer is accepted.
 //   long     (text only, optional) true = big text box instead of one line
+//   answerHint (text only, optional) the correct answer, shown in the downloadable report after a wrong answer
 //   text / links / image   (info only) a paragraph, a list of {text, href} links, and a picture {src, alt}
 // text / title / preface may be a function (playerNumber, isTwoPlayer) => string.
 
@@ -153,7 +154,8 @@ const QUIZ = {
   // Typed answer: "arm", "sleeve" or "arm and sleeve" are all correct
   p2q5: {kind:'text', scope:'solo', title:'Chemical Spill - Player 2',
     prompt:'You\u2019re calling EH&S to report the spill\u2014 where did the chemical splash on Aditi\u2019s body?',
-    accept:/\b(fore)?arms?\b|\bsleeves?\b/i},
+    accept:/\b(fore)?arms?\b|\bsleeves?\b/i,
+    answerHint:'Her forearm and lab coat sleeve.'},
 
   // ---------- After the last step: reflection (both players), then the resources ----------
   r1: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection',

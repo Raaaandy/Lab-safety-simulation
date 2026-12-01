@@ -159,7 +159,7 @@ const RenderMethods = {
       {object:this.add.rectangle(W/2, H/2, 520, 260, hex('--surface'), .96).setStrokeStyle(4, hex('--green')).setDepth(20), y:0},
       {object:this.add.text(W/2, H/2-70, this.team() ? 'You both made it out.' : 'You made it out.',
         {fontFamily:font, fontSize:'34px', fontStyle:'bold', color:ink}).setOrigin(.5).setDepth(21), y:-70},
-      {object:this.add.text(W/2, H/2+10, `${health}\n${secs} s · ${v.length} violation${v.length===1?'':'s'} — see the event log`,
+      {object:this.add.text(W/2, H/2+10, `${health}\n${secs} s · ${v.length} violation${v.length===1?'':'s'} — download the report to review`,
         {fontFamily:font, fontSize:'20px', color:ink, align:'center'}).setOrigin(.5).setDepth(21), y:10},
       {object:this.add.text(W/2, H/2+80, 'Press Restart to try again',
         {fontFamily:font, fontSize:'16px', color:css('--muted')}).setOrigin(.5).setDepth(21), y:80},
