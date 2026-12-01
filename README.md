@@ -44,6 +44,7 @@ At the start, a short tutorial introduces these controls. Object photos appear a
 
 - **Map** on the left, with the **Latest** bar underneath showing the most recent message. It flashes briefly when something new happens, turns red for urgent steps and violations, and green for successes.
 - **Side panel** on the right with the current task, timer, status, full event log, settings and controls. Click **Hide side panel** (top right) to give the map the full width; the current task, score and timer then appear in the Latest bar instead. Click **Show side panel** to bring it back.
+- **Download report.** Under the event log, **Download report (Word)** or **(Markdown)** saves a report of the drill: every mistake (rule broken or wrong answer) with when it happened, the health it cost, your answer, the correct answer and what to do instead, followed by the full event log. It is also offered on the Game over card. Restarting starts a new report, so download it first.
 - **Map zoom.** Use the `+` and `−` controls just below the map to zoom around your player dot. Select the percentage button to reset to the full map.
 - **Browser zoom.** The page layout and map canvas resize with Chrome's normal zoom controls.
 
@@ -104,6 +105,7 @@ js/quiz-data.js     the safety questions asked between steps, their answers, and
 js/quiz.js          question gates, the question dialog, and the health penalty for wrong answers
 js/utils.js         small helpers: colours, distances, compass directions
 js/feedback.js      event log, screen reader announcements, read aloud, sounds
+js/report.js        downloadable report (Word / Markdown): each mistake, what to do instead, the event log
 js/render.js        drawing: map, spill, guide ring, side-panel status, end screen
 js/drill.js         what each step does when it starts, and the E key
 js/rules.js         safety rules, timers, evacuation check

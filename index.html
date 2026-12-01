@@ -120,6 +120,10 @@
     <section class="box">
       <h2>Event Log</h2>
       <ul id="log"></ul>
+      <div class="btns" style="margin-top:.6rem">
+        <button id="btnReportDoc" type="button">Download report (Word)</button>
+        <button id="btnReportMd" type="button">Download report (Markdown)</button>
+      </div>
     </section>
   </aside>
   <figure id="objPicBox" class="box" hidden>
@@ -153,6 +157,7 @@
 <script src="js/drill.js"></script>      <!-- what each step does, the E key -->
 <script src="js/rules.js"></script>      <!-- safety rules, timers, evacuation -->
 <script src="js/quiz.js"></script>       <!-- question gates between steps, health penalties, the question dialog -->
+<script src="js/report.js"></script>     <!-- the downloadable report: mistakes, what to do instead, the event log -->
 <script src="js/awareness.js"></script>  <!-- nearby objects, Describe (Q) -->
 <script src="js/net.js"></script>        <!-- optional room-based two-player mode over server.py (see TWO-PLAYER.md) -->
 <script src="js/scene.js"></script>      <!-- the Phaser scene that ties it together -->

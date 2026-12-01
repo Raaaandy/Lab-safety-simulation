@@ -7,11 +7,13 @@ const RuleMethods = {
 
   // Record a mistake by player pn: -10 health for that player, red message on both laptops, screen shake
   violate(key, msg, pn=this.me){
+    const rule = key, text = msg;
     if(this.team()){ key += '-p' + pn; msg = `${pname(pn)}: ${msg}`; }
     if(this.s.flags[key]) return;
     this.s.flags[key] = true;
     this.s.health[pn] = Math.max(0, this.s.health[pn] - 10);
     this.s.violations.push(msg);
+    this.recordMistake({type:'rule', key:rule, pn, msg:text, lost:10});   // report.js
     say('Violation: ' + msg, 'bad');
     beep(220, .25);
     if(pn === this.me) this.cameras.main.shake(180, .004);

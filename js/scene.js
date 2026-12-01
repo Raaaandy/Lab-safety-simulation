@@ -29,7 +29,7 @@ class Lab extends Phaser.Scene{
     // splashed: which player gets the eye splash. ps: what each player has on or is carrying.
     // health: each player's own health (violations cost 10, wrong quiz answers cost 5). gate: the open question gate, or null.
     this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, dead:null, splashed:this.me,
-              flags:{}, violations:[], timer:null, t0:this.time.now, runT:0, done:false};
+              flags:{}, violations:[], mistakes:[], timer:null, t0:this.time.now, runT:0, done:false};
     const fresh = () => ({ppe:false, carry:false, kit:false, out:false});
     this.ps = {1:fresh(), 2:fresh()};
     this.ranSent = {};
@@ -96,6 +96,7 @@ class Lab extends Phaser.Scene{
     this.input.on('pointerup', () => this.pointerTarget = null);
 
     $('log').innerHTML = '';
+    eventHistory.length = 0; quizAnswers.length = 0;   // report.js: a new drill starts a new report
     if(!NET.on){
       log('You are at the entrance of B035, top left of the map, next to the cubbies. Arrow keys or WASD to move, E to interact.');
     } else {
@@ -162,4 +163,4 @@ class Lab extends Phaser.Scene{
 }
 
 // Give the scene the methods defined in the other files
-Object.assign(Lab.prototype, RenderMethods, DrillMethods, RuleMethods, AwarenessMethods, NetMethods, QuizMethods);
+Object.assign(Lab.prototype, RenderMethods, DrillMethods, RuleMethods, AwarenessMethods, NetMethods, QuizMethods, ReportMethods);

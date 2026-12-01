@@ -68,10 +68,12 @@ const QuizMethods = {
 
   // Player pn answered wrong (host / single player): shared questions cost both players, the rest only pn.
   // If anyone's health hits 0, the game is over for everyone (checkDeath).
-  quizWrong(pn, qid){
+  // answer = the option indexes picked, or the typed text (for the report, report.js)
+  quizWrong(pn, qid, answer=null){
     const q = QUIZ[qid], h = this.s.health;
     if(!q || !this.s.gate || this.s.dead) return;
     const both = q.scope === 'shared' && this.team();
+    this.recordMistake({type:'quiz', qid, pn, both, answer, lost:QUIZ_PENALTY});
     (both ? [1, 2] : [pn]).forEach(n => h[n] = Math.max(0, h[n] - QUIZ_PENALTY));
     if(this.team())
       say(both ? `${pname(pn)} answered a joint question incorrectly. Both players lose ${QUIZ_PENALTY} health.`
@@ -156,7 +158,12 @@ const QuizMethods = {
     this.quizHealthText = null; this.quizLastHp = null; this.updateQuizHealth();
     const btn = mk('button', {type:'button', id:'quizSubmit', textContent:'Restart game'});
     btn.addEventListener('click', () => restartDrill());   // main.js
-    body.append(mk('p', {className:'quiz-text', textContent: msg}), btn);
+    // Download the report before restarting: restarting clears it (report.js)
+    const dl = fmt => { const b = mk('button', {type:'button', className:'quiz-secondary',
+      textContent: fmt === 'doc' ? 'Download report (Word)' : 'Download report (Markdown)'}); b.addEventListener('click', () => downloadReport(fmt)); return b; };
+    body.append(mk('p', {className:'quiz-text', textContent: msg}),
+                mk('p', {className:'quiz-text', textContent:'Download your report to review your mistakes before you restart.'}),
+                mk('div', {className:'btns'}, dl('doc'), dl('md')), btn);
     if('speechSynthesis' in window) speechSynthesis.cancel();
     speakText('Game over. ' + msg);
     setTimeout(() => btn.focus(), 0);
@@ -261,13 +268,14 @@ const QuizMethods = {
     const q = QUIZ[st.qid], form = $('quizForm');
     if(st.solved) return this.quizContinue();
 
-    let ok;
+    let ok, answer;
     if(q.kind === 'text'){
-      const v = form.elements.ans.value.trim();
+      const v = answer = form.elements.ans.value.trim();
       if(!v) return this.quizNote('Please type an answer before submitting.', 'warn');
       ok = q.accept ? q.accept.test(v) : true;
     } else {
       const picked = [...form.querySelectorAll('input[name="ans"]:checked')].map(i => +i.value).sort((a, b) => a - b);
+      answer = picked;
       if(!picked.length) return this.quizNote(q.kind === 'multi' ? 'Select at least one answer.' : 'Select one answer.', 'warn');
       const want = [].concat(q.correct).sort((a, b) => a - b);
       ok = picked.length === want.length && picked.every((v, i) => v === want[i]);
@@ -275,6 +283,7 @@ const QuizMethods = {
 
     if(ok){
       st.solved = true;
+      if(q.kind === 'text') quizAnswers.push({qid:st.qid, pn:this.me, text:answer});   // report.js
       form.querySelectorAll('input,textarea').forEach(i => i.disabled = true);
       $('quizSubmit').textContent = 'Continue';
       const msg = q.accept || q.kind !== 'text' ? 'Correct.' : 'Thanks for your reflection.';
@@ -286,7 +295,7 @@ const QuizMethods = {
 
     // Wrong: lose health (the host applies it) and try again
     const both = q.scope === 'shared' && this.team();
-    if(this.guest) send({t:'quizwrong', qid:st.qid}); else this.quizWrong(this.me, st.qid);
+    if(this.guest) send({t:'quizwrong', qid:st.qid, answer}); else this.quizWrong(this.me, st.qid, answer);
     // Playing alone or hosting, the new health is known right away; a guest sees it once the host's snapshot arrives
     const now = this.guest ? '' : ` Your health is now ${this.s.health[this.me]}.`;
     const msg = `Incorrect. ${both ? 'Both players lose' : 'You lose'} ${QUIZ_PENALTY} health.${now} Review your answer and try again.`;
