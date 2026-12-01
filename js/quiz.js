@@ -12,6 +12,13 @@ function mk(tag, props = {}, ...kids){
   return e;
 }
 
+// A link that opens in a new tab. The link text should say where it goes (never a bare URL); the hidden
+// "(opens in a new tab)" is read by screen readers.
+function extLink(href, text){
+  return mk('a', {href, target:'_blank', rel:'noopener'}, text,
+            mk('span', {className:'sr', textContent:' (opens in a new tab)'}));
+}
+
 // Keep the keyboard for the dialog: Phaser must not see the keys typed into it, and Tab stays inside it.
 function bindQuiz(){
   const box = $('quiz');
@@ -22,7 +29,7 @@ function bindQuiz(){
     const f = [...box.querySelectorAll('a[href],button,input,textarea')].filter(x => !x.disabled);
     if(!f.length){ e.preventDefault(); return; }
     const a = document.activeElement, first = f[0], last = f[f.length - 1];
-    if(e.shiftKey && (a === first || a === $('quizCard'))){ e.preventDefault(); last.focus(); }
+    if(e.shiftKey && (a === first || a === $('quizCard') || a === $('quizInfo'))){ e.preventDefault(); last.focus(); }
     else if(!e.shiftKey && a === last){ e.preventDefault(); first.focus(); }
   });
 }
@@ -177,6 +184,9 @@ const QuizMethods = {
     this.pointerTarget = null; this.player.body.setVelocity(0);
     this.quizHealthText = null; this.quizLastHp = null; this.updateQuizHealth();
     let focusEl, spoken;
+    // A photo the player just opened (showPic in awareness.js) is described before the question
+    const photo = this.photoNote && Date.now() - this.photoNote.t < 4000 ? this.photoNote.text : null;
+    this.photoNote = null;
 
     if(!qid){
       const who = this.team() ? pname(this.other) : 'your partner';
@@ -191,19 +201,22 @@ const QuizMethods = {
       const form = mk('form', {id:'quizForm', noValidate:true});
       form.addEventListener('submit', ev => { ev.preventDefault(); this.submitQuiz(); });
 
-      const link = q.link && mk('p', {id:'quizLink', className:'quiz-text'}, q.link.text + ' ',
-                                 mk('a', {href:q.link.href, target:'_blank', rel:'noopener', textContent:q.link.href}));
-      if(q.preface) form.append(mk('p', {id:'quizPreface', className:'quiz-text quiz-preface', textContent: val(q.preface)}));
+      const link = q.link && mk('p', {id:'quizLink', className:'quiz-text'}, extLink(q.link.href, q.link.text));
+      if(q.preface && q.kind !== 'info') form.append(mk('p', {id:'quizPreface', className:'quiz-text quiz-preface', textContent: val(q.preface)}));
 
       if(q.kind === 'info'){
         const parts = [];
+        if(q.preface) parts.push(mk('p', {className:'quiz-text quiz-preface', textContent: val(q.preface)}));
         if(q.text) parts.push(mk('p', {className:'quiz-text', textContent: val(q.text)}));
         if(link) parts.push(link);
         if(q.links) parts.push(mk('ul', {className:'quiz-links'}, q.links.map(l =>
-          mk('li', {}, mk('a', {href:l.href, target:'_blank', rel:'noopener', textContent:l.text})))));
+          mk('li', {}, extLink(l.href, l.text)))));
         if(q.image) parts.push(mk('a', {href:q.image.src, target:'_blank', rel:'noopener'},
           mk('img', {className:'quiz-poster', src:q.image.src, alt:q.image.alt})));
-        form.append(mk('div', {id:'quizInfo'}, ...parts));         
+        // Focus goes to this block (not the Continue button) so the whole text is read in one go
+        const info = mk('div', {id:'quizInfo', tabIndex:-1}, ...parts);
+        form.append(info);
+        focusEl = info;
         this.quizState = {qid, solved:true};
         spoken = [val(q.title), q.preface && val(q.preface), q.text && val(q.text),
                   q.links && 'Links: ' + q.links.map(l => l.text).join(', '),
@@ -238,12 +251,16 @@ const QuizMethods = {
       const feedback = mk('p', {id:'quizFeedback', className:'quiz-feedback', hidden:true});
       feedback.setAttribute('role', 'alert');
       const submit = mk('button', {type:'submit', id:'quizSubmit', textContent: q.kind === 'info' ? 'Continue' : 'Submit answer'});
-      // 5c: the Continue button is described by the card's text, so it is read when the button gets focus
-      if(q.kind === 'info') submit.setAttribute('aria-describedby', (q.preface ? 'quizPreface ' : '') + 'quizInfo');
       form.append(feedback, submit);
       body.append(form);
-      if(q.kind === 'info') focusEl = submit;
     }
+
+    // Photo description: first in the dialog's reading order, as the dialog's description, and spoken first
+    if(photo){
+      body.prepend(mk('p', {id:'quizPhotoNote', className:'sr', textContent:photo}));
+      $('quizCard').setAttribute('aria-describedby', 'quizPhotoNote');
+      spoken = photo + '. ' + spoken;
+    } else $('quizCard').removeAttribute('aria-describedby');
 
     if('speechSynthesis' in window) speechSynthesis.cancel();
     if(spoken) speakText(spoken);
@@ -252,6 +269,7 @@ const QuizMethods = {
 
   closeQuiz(){
     $('quiz').hidden = true;
+    $('quizCard').removeAttribute('aria-describedby');
     $('quizBody').replaceChildren();
     this.quizState = null;
     this.input.keyboard.resetKeys();     // keys released while the dialog had focus

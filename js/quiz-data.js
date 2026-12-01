@@ -23,7 +23,7 @@
 
 const QUIZ_PENALTY = 5;   // health lost for every incorrect answer (each retry that is wrong costs again)
 
-const SOP_LINK = {text:'Standard Operating Procedure (SOP) for NaOH:', href:'https://isolab.ess.washington.edu/SOPs/sodium-hydroxide.php'};
+const SOP_LINK = {text:'NaOH Standard Operating Procedure (SOP)', href:'https://isolab.ess.washington.edu/SOPs/sodium-hydroxide.php'};
 
 const QUIZ = {
 
@@ -167,10 +167,10 @@ const QUIZ = {
   // The poster image is assets/spill_response_poster.png; alt is its text for screen readers
   'i-done': {kind:'info', scope:'shared', title:'Great job!',
     links:[
-      {text:'Managing Lab Chemicals', href:'https://research.washington.edu/research/required-training/managing-laboratory-chemicals/'},
-      {text:'Eyewashes and Safety Shower Training', href:'https://www.ehs.washington.edu/training/eyewashes-and-safety-showers-training-online'},
-      {text:'Incident Reporting', href:'https://www.ehs.washington.edu/workplace/incident-reporting'},
-      {text:'Spill Poster', href:'https://www.ehs.washington.edu/resource/spill-response-poster-884'}],
+      {text:'UW Managing Laboratory Chemicals training', href:'https://research.washington.edu/research/required-training/managing-laboratory-chemicals/'},
+      {text:'UW EH&S online training: eyewashes and safety showers', href:'https://www.ehs.washington.edu/training/eyewashes-and-safety-showers-training-online'},
+      {text:'UW EH&S incident reporting', href:'https://www.ehs.washington.edu/workplace/incident-reporting'},
+      {text:'UW EH&S spill response poster', href:'https://www.ehs.washington.edu/resource/spill-response-poster-884'}],
     image:{src:'assets/spill_response_poster.png',
       alt:'UW Environmental Health and Safety spill response poster. Call 911 for any life threatening emergency. S.W.I.M. for all spills: Stop the spill and cover it with absorbent material; Warn others; Isolate the spill and secure the area; Minimize your exposure by wearing PPE. For chemical spills: if exposed, use the eye wash or safety shower for 15 minutes; for large spills pull the fire alarm and evacuate; for small spills, trained personnel familiar with the chemical use the lab spill kit and wear PPE. EH&S spill assistance is available 24/7: 206.543.0467 during business hours, 206.685.8973 after hours. Radiological and biohazardous spill steps are also listed. Report all spills within 24 hours to EH&S.'}},
 };

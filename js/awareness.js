@@ -58,6 +58,9 @@ const AwarenessMethods = {
     }
     const desc = [$('objPic').alt, overlay.hidden ? '' : overlay.alt].filter(Boolean).join(' ');
     announce('Photo: ' + desc);
+    // Remembered so a quiz that opens right after (e.g. pressing E at the hood ends the step) describes the photo first
+    this.photoNote = {text:'Photo: ' + desc, t:Date.now()};
+    speakText('Photo: ' + desc);
   },
 
   // Show the picture for whatever the player is standing next to (called when E is pressed)
