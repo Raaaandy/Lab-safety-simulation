@@ -72,6 +72,35 @@ const AwarenessMethods = {
     $('near').textContent = target ? `${target.label} (press E)` : (o ? o.label : 'Nothing within reach.');
     const msg = target ? target.label + '. Press E.' : (o ? o.label : '');
     if(msg !== this.s.nearMsg){ this.s.nearMsg = msg; if(msg){ announce(msg); speakText(msg); } }
-    this.prompt.setVisible(!!target).setPosition(p.x, p.y - DOT_R - (NET.on ? 36 : 10)).setText('E');   // above the name tag in two-player mode
+    this.prompt.setVisible(!!target);
+    this.promptBubble.setVisible(!!target);
+    if(!target) return;
+
+    const targetX = Number.isFinite(target.x) ? target.x + (target.w || 0) / 2 : SPILL.x;
+    const targetY = Number.isFinite(target.y) ? target.y + (target.h || 0) / 2 : SPILL.y;
+    let awayX = p.x - targetX, awayY = p.y - targetY;
+    const awayLength = Math.hypot(awayX, awayY) || 1;
+    awayX /= awayLength; awayY /= awayLength;
+    const distanceFromPlayer = DOT_R + 30 + 9;
+    const x = Phaser.Math.Clamp(p.x + awayX * distanceFromPlayer, 34, W - 34);
+    const bubbleY = Phaser.Math.Clamp(p.y + awayY * distanceFromPlayer, 34, H - 34);
+    const g = this.promptBubble;
+    g.clear();
+    const dx = p.x - x, dy = p.y - bubbleY;
+    const length = Math.hypot(dx, dy) || 1;
+    const ux = dx / length, uy = dy / length;
+    const bx = ux * 27, by = uy * 27;
+    const tx = -uy * 10, ty = ux * 10;
+    const tipX = ux * 36, tipY = uy * 36;
+    g.fillStyle(0xffffff, 1).lineStyle(3, 0x000000, 1);
+    g.beginPath();
+    g.moveTo(bx + tx, by + ty);
+    g.lineTo(tipX, tipY);
+    g.lineTo(bx - tx, by - ty);
+    g.closePath();
+    g.fillPath(); g.strokePath();
+    g.fillStyle(0xffffff, 1).lineStyle(3, 0x000000, 1).fillCircle(0, 0, 30).strokeCircle(0, 0, 30);
+    g.setPosition(x, bubbleY);
+    this.prompt.setPosition(x, bubbleY).setText('E');
   },
 };

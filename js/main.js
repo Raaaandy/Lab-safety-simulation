@@ -15,7 +15,8 @@ function placeObjectPhoto(){
     if(photo.parentElement !== main) main.append(photo);
     main.classList.toggle('panel-photo', !photo.hidden);
   } else {
-    if(photo.parentElement !== panel) panel.insertBefore(photo, panel.firstElementChild);
+    const navigator = panel.querySelector('.navigator');
+    if(photo.parentElement !== panel) panel.insertBefore(photo, navigator.nextSibling);
     main.classList.remove('panel-photo');
   }
 }

@@ -34,14 +34,14 @@
   <h2 id="controlsTutorialTitle">Quick controls</h2>
   <p><kbd>WASD</kbd> or <kbd>←↑→↓</kbd> to move. Press <kbd>E</kbd> to interact or read a safety note, and <kbd>Q</kbd> to hear about nearby objects.</p>
   <p>On a touch screen, press and hold the map to walk. The Interact and Describe buttons are available in the Nearby panel.</p>
-  <button id="btnTutorialStart" type="button">Start walk-through</button>
+  <button id="btnTutorialStart" type="button">Start simulation</button>
 </dialog>
 <main id="main" hidden>
   <div class="stage">
-    <section class="navigator" aria-label="Navigator">
-      <strong>Navigator</strong>
-      <span class="navigator-arrow" id="navigatorArrow" aria-hidden="true">•</span>
-      <span id="navigatorDestination">Finding destination…</span>
+    <section class="latest" id="latest" aria-label="Latest event">
+      <div class="latest-task" id="latestTask" hidden></div>
+      <div class="latest-label">Latest</div>
+      <p class="latest-msg" id="latestMsg">Loading…</p>
     </section>
     <div id="game" tabindex="0" aria-label="Lab floor plan. Use arrow keys or WASD to move, E to interact, Q to describe your surroundings."></div>
     <div class="map-zoom" role="group" aria-label="Map zoom controls">
@@ -49,7 +49,6 @@
       <button id="btnZoomReset" type="button" aria-label="Reset map zoom" title="Reset map zoom">100%</button>
       <button id="btnZoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
     </div>
-    <!-- Latest event, always visible under the map. The task line only shows while the side panel is hidden. -->
      <div class="health" role="progressbar" aria-label="Your health"
        aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
     <span class="health-label">Health</span>
@@ -58,11 +57,6 @@
     </div>
     <span class="health-value" id="healthValue">100</span>
   </div>
-    <section class="latest" id="latest" aria-label="Latest event">
-      <div class="latest-task" id="latestTask" hidden></div>
-      <div class="latest-label">Latest</div>
-      <p class="latest-msg" id="latestMsg">Loading…</p>
-    </section>
     <!-- Screen reader announcements. Kept outside the side panel so they still work when the panel is hidden. -->
     <div id="sr" class="sr" role="log" aria-live="polite"></div>
   </div>
@@ -97,11 +91,23 @@
     </ul>
   </section>
 </div>
-    <section class="sign" id="sign">
-      <div class="step" id="stepNo">Step 1 of 8</div>
-      <p class="task" id="task">Loading…</p>
-      <div class="timer" id="timer" aria-hidden="true" hidden></div>
+    <section class="sign" id="sign" hidden>
+      <div class="timer-label">Time left</div>
+      <div class="timer" id="timer" role="timer" aria-live="off" hidden></div>
     </section>
+    <section class="navigator" aria-label="Navigator">
+      <strong>Navigator</strong>
+      <span class="navigator-arrow" id="navigatorArrow" aria-hidden="true">•</span>
+      <span id="navigatorDestination">Finding destination…</span>
+    </section>
+    <figure id="objPicBox" class="box" hidden>
+      <h2>Object photo</h2>
+      <div class="obj-pic-frame">
+        <img id="objPic" alt="">
+        <img id="objPicOverlay" class="obj-pic-overlay" alt="" hidden>
+      </div>
+      <figcaption id="objPicCap"></figcaption>
+    </figure>
     <div class="stats">
       <span class="chip" id="chipPPE">PPE off</span>
       <span class="chip" id="chipCarry">Hands empty</span>
@@ -126,14 +132,6 @@
       </div>
     </section>
   </aside>
-  <figure id="objPicBox" class="box" hidden>
-    <h2>Object photo</h2>
-    <div class="obj-pic-frame">
-      <img id="objPic" alt="">
-      <img id="objPicOverlay" class="obj-pic-overlay" alt="" hidden>
-    </div>
-    <figcaption id="objPicCap"></figcaption>
-  </figure>
 </main>
 
 <!-- Safety questions between drill steps (js/quiz.js, questions in js/quiz-data.js). Filled in by the game. -->

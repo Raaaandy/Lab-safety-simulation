@@ -73,9 +73,10 @@ class Lab extends Phaser.Scene{
     this.physics.world.setBounds(4, 4, W - 8, H - 8);
     this.physics.add.collider(this.player, this.solids);
 
-    // "E" bubble and the red fire-alarm flash
-    this.prompt = this.add.text(0, 0, '', {fontFamily:font, fontSize:'16px', fontStyle:'bold',
-      color:'#fff', backgroundColor:'#1C2630', padding:{x:6,y:3}}).setOrigin(.5,1).setDepth(10).setVisible(false);
+    // Interact prompt: an outlined speech bubble above the player, with E centered inside.
+    this.promptBubble = this.add.graphics().setDepth(10).setVisible(false);
+    this.prompt = this.add.text(0, 0, 'E', {fontFamily:font, fontSize:'32px', fontStyle:'bold',
+      color:'#000'}).setOrigin(.5).setDepth(11).setVisible(false);
     this.flash = this.add.rectangle(W/2, H/2, W, H, hex('--red'), 0).setDepth(9);
 
     // Keyboard

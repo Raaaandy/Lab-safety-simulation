@@ -111,11 +111,6 @@ const RenderMethods = {
     const st = this.step, P = this.ps[this.me], Q = this.ps[this.other], gated = !!this.s.gate;
     const hp = this.s.health, mine = hp[this.me];
     const healthText = 'Health ' + mine + (this.team() ? `, partner ${hp[this.other]}` : '');
-    const taskText = this.s.dead ? 'Game over. Restart to try again.' : gated ? 'Answer the safety questions to continue.'
-                   : st ? this.stepText() : `Drill finished. Health ${mine}/100.`;
-    const stepLabel = this.s.dead ? 'Game over' : gated ? 'Safety questions' : st ? `Step ${this.s.step+1} of ${STEPS.length}` : 'Complete';
-    $('stepNo').textContent = stepLabel;
-    $('task').textContent = taskText;
     $('sign').classList.toggle('urgent', !!(st && st.urgent && !gated));
     $('chipPPE').textContent = P.ppe ? 'PPE on' : 'PPE off';
     $('chipPPE').classList.toggle('on', P.ppe);
@@ -130,6 +125,8 @@ const RenderMethods = {
     // Task line in the "Latest" bar (shown only while the side panel is hidden)
     $('latestTask').innerHTML = '';
     const strong = document.createElement('strong');
+    const taskText = this.s.dead ? 'Game over. Restart to try again.' : gated ? 'Answer the safety questions to continue.'
+                   : st ? this.stepText() : `Drill finished. Health ${mine}/100.`;
     strong.textContent = this.s.dead ? 'Game over: ' : gated ? 'Safety questions: ' : st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
     const span = document.createElement('span');
     span.textContent = `${taskText}  ${healthText}.` + (NET.on ? '  ' + partner : '');
@@ -143,7 +140,9 @@ const RenderMethods = {
   // Countdown shown on the task card (hidden from screen readers; they get a 5-second warning instead)
   showTimer(){
     const lt = $('latestTimer');
-    if(this.s.timer === null){ $('timer').hidden = true; if(lt) lt.textContent = ''; return; }
+    const active = Number.isFinite(this.s.timer) && !this.s.done && !this.s.dead && !!this.step;
+    if(!active){ $('sign').hidden = true; $('timer').hidden = true; if(lt) lt.textContent = ''; return; }
+    $('sign').hidden = false;
     const text = Math.max(0, this.s.timer).toFixed(1) + ' s';
     $('timer').hidden = false;
     $('timer').textContent = text;
