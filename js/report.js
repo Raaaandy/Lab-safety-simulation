@@ -12,12 +12,10 @@
 
 const RULE_TIPS = {
   ppe:            'Put on splash goggles, a lab coat and nitrile gloves at the cubbies before you go into the work area.',
-  ignite:         'Acetone is highly flammable. Keep it away from heat and ignition sources such as the steam bench and the heat exchanger.',
-  bench:          'Dispense volatile solvents like acetone only inside the fume hood, with the sash lowered.',
   spill:          'Never walk through a spill. Go around it, keep others away, and contain it from the edges inward.',
   run:            'Always walk in the lab. Running causes collisions, falls and spills.',
   runEvac:        'During an evacuation, walk quickly to the nearest exit. Running causes falls and blocks others.',
-  'timer-eyewash':'Know where the eyewash is before you start work. Reach it within 10 seconds, then flush for 15 minutes and report it.',
+  'timer-shower': 'Corrosive splashes on skin need the safety shower right away. Get the person there within 10 seconds, remove contaminated clothing, then rinse for 15 minutes and report it.',
   'timer-evac':   'When the fire alarm sounds, leave right away by the nearest exit. Do not stop for belongings.',
 };
 

@@ -5,16 +5,16 @@
 
 const RuleMethods = {
 
-  // Record a mistake by player pn: -10 health for that player, red message on both laptops, screen shake
+  // Record a mistake by player pn: -10 health for BOTH players (the health bar is shared), red message on both laptops, screen shake
   violate(key, msg, pn=this.me){
     const rule = key, text = msg;
     if(this.team()){ key += '-p' + pn; msg = `${pname(pn)}: ${msg}`; }
     if(this.s.flags[key]) return;
     this.s.flags[key] = true;
-    this.s.health[pn] = Math.max(0, this.s.health[pn] - 10);
+    [1, 2].forEach(n => this.s.health[n] = Math.max(0, this.s.health[n] - 10));
     this.s.violations.push(msg);
-    this.recordMistake({type:'rule', key:rule, pn, msg:text, lost:10});   // report.js
-    say('Violation: ' + msg, 'bad');
+    this.recordMistake({type:'rule', key:rule, msg:text, pn, lost:10, both:this.team()});   // report.js
+    say('Violation: ' + msg + (this.team() ? ' Both players lose 10 health.' : ''), 'bad');
     beep(220, .25);
     if(pn === this.me) this.cameras.main.shake(180, .004);
     send({t:'fx', shake: pn !== this.me});
@@ -42,25 +42,25 @@ const RuleMethods = {
       // Leaving the entrance area without PPE
       if(!P.ppe && Math.hypot(q.x-STARTS[pn].x, q.y-STARTS[pn].y) > 150)
         this.violate('ppe', 'Entered the work area without PPE.', pn);
-      // Carrying acetone near an ignition source
-      if(P.carry && this.nearObj(['steam','hx'], 50, q))
-        this.violate('ignite', 'Carried acetone next to the steam bench / heat exchanger, an ignition source.', pn);
-      // Walking through the spill
-      if(this.s.spill && this.nearSpill(q, 6))
+      // Walking through the spill (a 2.5 s grace period after Maya spills it, in case you are standing there)
+      if(this.s.spill && this.time.now - (this.s.spillAt || 0) > 2500 && this.nearSpill(q, 6))
         this.violate('spill', 'Walked through the spill and tracked it across the floor.', pn);
     }
   },
 
-  // Count down timed steps; violation when time runs out (host / single player)
+  // Count down timed stages (host / single player).
+  // Shower stage: 10 s to get to the safety shower with Aditi, a violation if late. Rinse stage: 15 s countdown, no penalty.
+  // Evacuation: 25 s.
   updateTimer(dt){
     if(this.s.timer === null) return;
     this.s.timer -= dt;
-    if(this.s.timer <= 0 && !this.s.timerFailed){
-      this.s.timerFailed = true;
-      const eyewash = this.step.id === 'eyewash';
-      this.violate('timer-'+this.step.id, eyewash ? 'Took more than 10 s to reach the eyewash.' : 'Too slow to evacuate.',
-                   eyewash ? this.s.splashed : this.me);
-    }
+    if(this.s.timer > 0) return;
+    const st = this.step;
+    if(st.id === 'respond' && this.s.A === 2){ this.s.timer = null; this.s.timerFor = null; return this.finishRinse(); }
+    if(this.s.timerFailed) return;
+    this.s.timerFailed = true;
+    if(st.id === 'respond') this.violate('timer-shower', 'Took more than 10 s to get Aditi to the safety shower.', this.aPlayer());
+    else this.violate('timer-' + st.id, 'Too slow to evacuate.', this.me);
   },
 
   // 5-second warning (both laptops; screen readers don't get the visual countdown)
@@ -92,6 +92,7 @@ const RuleMethods = {
   updateHealthBar(){
     const pct = Math.max(0, Math.min(100, this.s.health[this.me]));   // 100-point max
     const fill = document.getElementById('healthFill');
+    document.querySelector('.health-label').textContent = this.team() ? 'Team health' : 'Health';   // shared by both players
     fill.style.width = pct + '%';
     fill.classList.toggle('mid', pct <= 60 && pct > 30);
     fill.classList.toggle('low', pct <= 30);

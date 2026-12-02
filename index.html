@@ -32,6 +32,13 @@
 </section>
 <dialog id="controlsTutorial" aria-labelledby="controlsTutorialTitle">
   <h2 id="controlsTutorialTitle">Quick controls</h2>
+  <!-- Two-player only (filled in by startGame in js/main.js): the room code, so Player 1 can read it out or copy it right away -->
+  <p id="tutorialRoom" class="tutorial-room" hidden>
+    <span id="tutorialRoomHint"></span>
+    <strong id="tutorialRoomCode" style="font-size:1.6rem;letter-spacing:.25em;margin:0 .5rem"></strong>
+    <button id="btnCopyRoom" type="button">Copy code</button>
+    <span id="copyStatus" role="status" aria-live="polite"></span>
+  </p>
   <p><kbd>WASD</kbd> or <kbd>←↑→↓</kbd> to move. Press <kbd>E</kbd> to interact or read a safety note, and <kbd>Q</kbd> to hear about nearby objects.</p>
   <p>On a touch screen, press and hold the map to walk. The Interact and Describe buttons are available in the Nearby panel.</p>
   <button id="btnTutorialStart" type="button">Start simulation</button>

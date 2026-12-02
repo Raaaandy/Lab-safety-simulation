@@ -50,10 +50,18 @@ const QuizMethods = {
     }
     if(!Object.values(pending).some(list => list.length)) return false;
     this.s.gate = {key, pending};
+    if(this.s.timer !== null) this.s.gateTimer = this.s.timer;   // a running timer is restored after the questions (enterSub in drill.js)
     this.s.timer = null; this.s.timerFailed = false; this.s.warned = false;
     this.stopAlarm();
     this.refreshHUD();
     return true;
+  },
+
+  // Open the next gate waiting in this.s.gateQ (gate keys queued by trackDone in drill.js). Returns true if one opened.
+  nextGate(){
+    const queue = this.s.gateQ || [];
+    while(queue.length) if(this.startGate(queue.shift())) return true;
+    return false;
   },
 
   // Every player has answered: open the next gate in the chain if there is one, otherwise start the next step
@@ -61,6 +69,7 @@ const QuizMethods = {
     const cfg = QUIZ_GATES[this.s.gate.key];
     this.s.gate = null;
     if(cfg && cfg.next && this.startGate(cfg.next)) return;
+    if(this.nextGate()) return;
     this.enterStep();
   },
 
@@ -73,18 +82,15 @@ const QuizMethods = {
     else this.refreshHUD();
   },
 
-  // Player pn answered wrong (host / single player): shared questions cost both players, the rest only pn.
-  // If anyone's health hits 0, the game is over for everyone (checkDeath).
-  // answer = the option indexes picked, or the typed text (for the report, report.js)
-  quizWrong(pn, qid, answer=null){
+  // Player pn answered wrong (host / single player). The health bar is SHARED: in two-player mode a wrong answer on ANY
+  // question (joint or individual) costs both players. If health hits 0, the game is over for everyone (checkDeath).
+  quizWrong(pn, qid, answer){
     const q = QUIZ[qid], h = this.s.health;
     if(!q || !this.s.gate || this.s.dead) return;
-    const both = q.scope === 'shared' && this.team();
-    this.recordMistake({type:'quiz', qid, pn, both, answer, lost:QUIZ_PENALTY});
-    (both ? [1, 2] : [pn]).forEach(n => h[n] = Math.max(0, h[n] - QUIZ_PENALTY));
+    [1, 2].forEach(n => h[n] = Math.max(0, h[n] - QUIZ_PENALTY));
+    this.recordMistake({type:'quiz', qid, pn, lost:QUIZ_PENALTY, both:this.team(), answer});   // report.js
     if(this.team())
-      say(both ? `${pname(pn)} answered a joint question incorrectly. Both players lose ${QUIZ_PENALTY} health.`
-               : `${pname(pn)} answered a question incorrectly and loses ${QUIZ_PENALTY} health.`, 'bad', 3 - pn);
+      say(`${pname(pn)} answered a question incorrectly. Both players lose ${QUIZ_PENALTY} health.`, 'bad', 3 - pn);
     this.refreshHUD();
     this.checkDeath();
   },
@@ -97,7 +103,7 @@ const QuizMethods = {
     this.s.dead = dead;
     this.s.timer = null;
     this.stopAlarm();
-    say(this.team() ? `Game over: ${pname(dead)}\u2019s health reached 0. Both players have to restart.` : 'Game over: your health reached 0. Restart to try again.', 'bad');
+    say(this.team() ? 'Game over: the team\u2019s health reached 0. Both players have to restart.' : 'Game over: your health reached 0. Restart to try again.', 'bad');
     this.refreshHUD();
   },
 
@@ -132,10 +138,10 @@ const QuizMethods = {
     else this.closeQuiz();
   },
 
-  // Health readout in the dialog header: number + bar, flashing red whenever it drops
+  // Health readout in the dialog header: number + bar, flashing red whenever it drops. The health is shared by both players.
   updateQuizHealth(){
     const h = this.s.health, mine = h[this.me];
-    const text = this.team() ? `Your health: ${mine}  \u00B7  ${pname(this.other)}: ${h[this.other]}` : `Your health: ${mine}`;
+    const text = this.team() ? `Team health (shared): ${mine}` : `Your health: ${mine}`;
     const el = $('quizHealth'), fill = $('quizBarFill');
     if(this.quizHealthText !== text){
       this.quizHealthText = text;
@@ -155,8 +161,7 @@ const QuizMethods = {
   openDeath(){
     const dead = this.s.dead, body = $('quizBody');
     const msg = !this.team() ? 'Your health reached 0. You have to restart the game.'
-              : dead === this.me ? `Your health reached 0. You and ${pname(this.other)} both have to restart the game.`
-              : `${pname(dead)}\u2019s health reached 0. You both have to restart the game.`;
+              : 'The team\u2019s shared health reached 0. You and your partner both have to restart the game.';
     body.replaceChildren();
     $('quiz').hidden = false;
     $('quizTitle').textContent = 'Game over';
@@ -192,9 +197,9 @@ const QuizMethods = {
       const who = this.team() ? pname(this.other) : 'your partner';
       $('quizTitle').textContent = `Waiting for ${who}`;
       const msg = `${who} is answering a question on their screen. Ask them to read it out, and talk it over; the drill continues once they are done.`;
-      body.append(mk('p', {className:'quiz-text', textContent: msg}));
+      body.append(mk('p', {className:'quiz-text'}, mk('strong', {textContent:'Collaborate! '}), msg));
       this.quizState = null;
-      focusEl = $('quizCard'); spoken = `Waiting for ${who}. ${msg}`;
+      focusEl = $('quizCard'); spoken = `Waiting for ${who}. Collaborate! ${msg}`;
     } else {
       const q = QUIZ[qid];
       $('quizTitle').textContent = val(q.title);
@@ -319,7 +324,7 @@ const QuizMethods = {
     }
 
     // Wrong: lose health (the host applies it) and try again
-    const both = q.scope === 'shared' && this.team();
+    const both = this.team();   // the health bar is shared, so in two-player mode every wrong answer costs both players
     if(this.guest) send({t:'quizwrong', qid:st.qid, answer}); else this.quizWrong(this.me, st.qid, answer);
     // Playing alone or hosting, the new health is known right away; a guest sees it once the host's snapshot arrives
     const now = this.guest ? '' : ` Your health is now ${this.s.health[this.me]}.`;

@@ -24,7 +24,7 @@ const AwarenessMethods = {
   // Q key: the three nearest objects with distance and direction, the current target, and the partner
   describe(){
     const p = this.player;
-    const sorted = OBJ.filter(o => o.label)
+    const sorted = [...OBJ.filter(o => o.label), ...this.npcs().map(n => ({label:n.label, x:n.x, y:n.y, w:0, h:0}))]   // Maya and Aditi count as nearby too
       .map(o => ({o, d:distToRect(p.x, p.y, o)}))
       .sort((a,b) => a.d - b.d);
     const list = sorted.slice(0, 3)

@@ -27,6 +27,8 @@ const OBJ = [
   {id:'cubbyB',label:'Cubbies',x:722,y:40,w:18,h:58,kind:'cubby', alt:'Diagram of common lab PPE: goggles, face shield, medical cap, surgical and N95 masks, shoes and leg cover, alcohol gel and spray, disposable gloves.', pic:'assets/ppe.jpeg', note:'Store bags here and put on goggles, lab coat and gloves.'},
   {id:'flamTop',label:'',x:185,y:145,w:92,h:20,kind:'equip',note:'Storage shelf.'},
   {id:'flam',label:'Flammables',x:185,y:182,w:42,h:85,kind:'flam', note:'Flammables cabinet. Keep doors closed; return containers right after use.'},
+  // NEW: a separate corrosives cabinet in the open floor just west of the flammables cabinet (bases such as NaOH are kept here)
+  {id:'corr',label:'Corrosives',x:140,y:182,w:42,h:85,kind:'corr', alt:'Bottle of NaOH with chemical information on the bottle.', pic:'assets/naoh.jpeg', note:'Corrosives cabinet. Bases such as sodium hydroxide (NaOH) are stored here, away from the flammables. Keep doors closed; return containers right after use.'},
   {id:'freezer',label:'-80° Freezer',x:237,y:168,w:42,h:98,kind:'cold',note:'Ultra-low freezer. Wear cryo gloves; frostbite risk on contact.'},
   {id:'flamBot',label:'',x:185,y:270,w:92,h:20,kind:'equip',note:'Storage shelf.'},
   {id:'fluid',label:'Fluid Friction',x:402,y:232,w:25,h:124,kind:'equip',note:'Fluid friction rig. Check fittings for leaks before running.'},
@@ -46,7 +48,7 @@ const OBJ = [
   {id:'coldisp',label:'Column Display',x:311,y:811,w:54,h:101,kind:'equip',note:'Distillation column display.'},
   {id:'piping',label:'Piping',x:365,y:844,w:98,h:14,kind:'equip',note:'Overhead piping run. Mind your head and step.'},
   {id:'gantry',label:'Gantry',x:239,y:913,w:125,h:47,kind:'equip',note:'Gantry crane. Stay clear of suspended loads.'},
-  {id:'tableW',label:'Table',x:99,y:887,w:82,h:40,kind:'table', alt:'Black lab table with lab equipment on top of the table. Two barstools by table.', pic:'assets/lab_table.jpeg', note:'Work table. Height is not adjustable.'},
+  {id:'tableW',label:'Table',x:99,y:887,w:82,h:40,kind:'table', alt:'Black lab table with lab equipment on top of the table. Two barstools by table.', pic:'assets/lab_table.jpeg', note:'Work table with the lab computer and phone: look up Safety Data Sheets (SDS) and report incidents here. Height is not adjustable.'},
   {id:'steam',label:'Steam Bench',x:109,y:1052,w:182,h:47,kind:'hot',note:'Steam bench. Hot surfaces and an ignition source; keep solvents away.'},
   {id:'column',label:'Column',x:291,y:1057,w:43,h:42,kind:'equip',note:'Column base.'},
   {id:'hx',label:'Heat Exchange',x:334,y:1047,w:100,h:52,kind:'hot',note:'Heat exchanger. Hot lines; do not touch without heat-resistant gloves.'},
@@ -66,8 +68,18 @@ const FIRST_AID = {x:940,y:40,size:32,box:44};
 const KIT_MARKER = {label:'kit',x:411,y:445,w:26,h:54};
 const TROUGH = {label:'Drain Trough',x:428,y:46,w:20,h:1052};
 // const SPILL = {x:290,y:478,r:24};
-const SPILL = {x:290,y:478,r:24, label:'Chemical spill', pic:'assets/chemical_spill.jpeg',
-  alt:'Broken glass surrounded by a spilled chemical, with a graduated cylinder in the background.', note:'Chemical spill. Do not walk through it. Use the spill kit.'};
+const SPILL = {x:290,y:478,r:24, label:'NaOH spill', pic:'assets/chemical_spill.jpeg',
+  alt:'Broken glass surrounded by a spilled chemical, with a graduated cylinder in the background.', note:'Concentrated sodium hydroxide (NaOH) spill. Corrosive: it burns skin and eyes. Do not walk through it. Clean it up only with PPE, once the chemical is confirmed safe to clean.'};
+
+// The scenario from the ChemE Lab Simulation Google Form: Maya spills concentrated NaOH, and some splashes onto
+// Aditi's forearm and sleeve. Maya and Aditi are characters drawn on the map. They are NEW markers on open floor;
+// nothing in the floor plan was moved. Same portrait coordinates as everything else (turned to landscape below).
+const MAYA = {x:296, y:528};          // Maya stands just south of the spill spot
+const ADITI_HOME = {x:240, y:483};    // Aditi starts west of the spill spot, in the gap between the left benches
+const ADITI_SHOWER = {x:665, y:830};  // where Aditi stands to rinse: beside the existing eye wash + safety shower
+const ADITI_WALK_SECS = 8;            // Aditi walks to the shower in this many seconds (the player has SHOWER_SECS)
+const SHOWER_SECS = 10;               // seconds to get to the safety shower with Aditi before it counts as a violation
+const RINSE_SECS = 15;                // the rinse. Really 15 minutes; sped up so it fits in a drill
 
 // The drill, in order. Each step needs:
 //   id       a short name, used in drill.js (act) and rules.js
@@ -76,21 +88,22 @@ const SPILL = {x:290,y:478,r:24, label:'Chemical spill', pic:'assets/chemical_sp
 //   target   object ids from OBJ (or 'spill' / 'exit') that the guide ring points to
 //   urgent   (optional) shows the task card in red
 //   timer    (optional) seconds allowed before it counts as a violation
-// The two-player eyewash wording names the splashed player, so it is built in stepText() in drill.js.
+// The 'respond' step is special: its wording is in RESPOND (bottom of this file), its stages and timers are in drill.js.
 const STEPS = [
   {id:'ppe',   text:'Put on your PPE at the cubbies by the entrance.',
                teamText:'Both players: put on your PPE at the cubbies by the entrance.', target:['cubbyA','cubbyB']},
-  {id:'get',   text:'Collect the acetone bottle from the flammables cabinet.',
-               teamText:'One of you: collect the acetone bottle from the flammables cabinet.', target:['flam']},
-  {id:'hood',  text:'Dispense the acetone inside the fume hood.',
-               teamText:'The player carrying the acetone: dispense it inside the fume hood.', target:['hood']},
-  {id:'return',text:'Return the bottle to the flammables cabinet.',
-               teamText:'The player carrying the acetone: return the bottle to the flammables cabinet.', target:['flam']},
-  {id:'kit',   text:'Spill by the benches! Fetch the spill kit near the centrifugal pump.',
-               teamText:'Spill by the benches! One of you guards the spill to keep others away while the other fetches the spill kit near the centrifugal pump.', target:['spillkit'], urgent:true},
-  {id:'clean', text:'Clean up the spill. Don’t walk through it.',
-               teamText:'Contain the spill together: both of you stand at the edge of the spill, then press E. Don’t walk through it.', target:['spill'], urgent:true},
-  {id:'eyewash',text:'A drop splashed into your eye. Reach the eye wash and safety shower by the upper wall, just left of the door.', target:['eyewash'], urgent:true, timer:10},
+  {id:'get',   text:'Collect the bottle of NaOH from the corrosives cabinet, just west of the flammables cabinet.',
+               teamText:'One of you: collect the bottle of NaOH from the corrosives cabinet, just west of the flammables cabinet.', target:['corr']},
+  {id:'give',  text:'Take the NaOH to Maya, who is working beside the centrifugal pump in the middle of the room.',
+               teamText:'The player carrying the NaOH: take it to Maya, who is working beside the centrifugal pump in the middle of the room.', target:['maya']},
+  // The spill response. One step with two tracks that can run at the same time (stages and wording: RESPOND below, logic: drill.js):
+  //   Track A, Aditi:  aditi -> shower -> rinse                              Player 1 in two-player mode
+  //   Track B, spill:  secure -> kit -> (handoff) -> sds -> clean            Player 2 in two-player mode
+  // Alone, you do track A first; track B unlocks once Aditi is rinsing (the rinse keeps running while you work).
+  {id:'respond', text:'NaOH spill! Maya spilled concentrated sodium hydroxide and some splashed onto Aditi’s forearm and sleeve.',
+               target:['aditi','eyewash','spillkit','spill'], urgent:true},
+  {id:'report', text:'Report the spill: use the lab computer and phone on the table by the west wall to call EH&S and file the OARS report.',
+               teamText:'Both players go to the lab computer and phone on the table by the west wall. Player 1: file the OARS report. Player 2: call EH&S.', target:['tableW']},
   {id:'evac',  text:'Fire alarm. Leave by the nearest exit, don’t stop for belongings.',
                teamText:'Fire alarm. Both of you leave by the nearest exit; don’t stop for belongings.', target:['exit'], urgent:true, timer:25},
 ];
@@ -116,7 +129,7 @@ if(LANDSCAPE){
   turnRect(KIT_MARKER);
   turnRect(TROUGH);
   UTILS.forEach(a => { const p = {x:a[0], y:a[1]}; turnPoint(p); a[0] = p.x; a[1] = p.y; });
-  [SPILL, START, START2, ...EXITS].forEach(turnPoint);
+  [SPILL, START, START2, MAYA, ADITI_HOME, ADITI_SHOWER, ...EXITS].forEach(turnPoint);
 }
 
 // Name each exit by the screen edge it is on (top of the screen = north), e.g. "west door (upper)"
@@ -136,3 +149,31 @@ EXITS.forEach(e => {
 
 // Start point for each player number (single-player is always Player 1)
 const STARTS = {1:START, 2:START2};
+
+// How fast Aditi walks so that she reaches the shower in ADITI_WALK_SECS (distances survive the rotation)
+const ADITI_SPEED = Math.hypot(ADITI_SHOWER.x - ADITI_HOME.x, ADITI_SHOWER.y - ADITI_HOME.y) / ADITI_WALK_SECS;
+
+// Wording for the spill response (step 'respond'). Each stage has `solo` text (playing alone) and `team` text (two players).
+// Stages of track A (Aditi): aditi, shower, rinse.
+// Stages of track B (spill): secure, kit, handoff, sds, clean. kit2 / waitkit / receive are what Player 2 is told while Player 1 does the kit part.
+const RESPOND = {
+  intro:'Maya was carrying the concentrated sodium hydroxide (NaOH) and accidentally spilled it. Some of the corrosive base splashed onto Aditi’s forearm and lab coat sleeve, and a puddle is forming on the floor. Aditi can still talk and help.',
+  aditi:{solo:'Aditi has NaOH on her forearm and sleeve. Go to Aditi, on the west side of the spill, and press E to help her to the safety shower.',
+         team:'Player 1: go to Aditi, on the west side of the spill, and press E to help her to the safety shower. Player 2: secure the area around the spill.'},
+  shower:{solo:'Get to the eye wash and safety shower with Aditi within 10 seconds.',
+          team:'Player 1: get to the eye wash and safety shower with Aditi within 10 seconds.'},
+  rinse:{solo:'Aditi is rinsing under the safety shower. In real life she rinses for 15 minutes; here it is sped up.',
+         team:'Player 1: stay with Aditi while she rinses under the safety shower. In real life it is 15 minutes; here it is sped up.'},
+  secure:{solo:'Secure the area: stand near the spill, without stepping in it, and press E to set up a warning, keep others away and notify your supervisor.',
+          team:'Player 2: secure the area: stand near the spill, without stepping in it, and press E to set up a warning, keep others away and notify your supervisor.'},
+  kit:{solo:'Fetch the spill kit near the centrifugal pump. Don’t walk through the spill.',
+       team:'Player 1: find the spill kit near the centrifugal pump, then bring it to Player 2. Don’t walk through the spill.'},
+  kit2:{team:'Player 1 is busy with Aditi, so fetch the spill kit near the centrifugal pump yourself. Don’t walk through the spill.'},
+  waitkit:{team:'Player 1 is finishing with Aditi and will bring you the spill kit. Wait for them.'},
+  handoff:{team:'Player 1: bring the spill kit to Player 2 and press E when you are next to them.'},
+  receive:{team:'Player 2: meet Player 1 and press E to take the spill kit.'},
+  sds:{solo:'Before cleaning, look up the NaOH Safety Data Sheet (SDS) on the lab computer, at the table by the west wall, and confirm with your supervisor that the spill is safe to clean.',
+       team:'Player 2: before cleaning, look up the NaOH Safety Data Sheet (SDS) on the lab computer, at the table by the west wall, and confirm with your supervisor that the spill is safe to clean.'},
+  clean:{solo:'Clean up the NaOH spill with the kit, wearing the recommended PPE. Don’t walk through it.',
+         team:'Player 2: clean up the NaOH spill with the kit, wearing the recommended PPE. Don’t walk through it.'}
+};

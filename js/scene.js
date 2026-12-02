@@ -26,11 +26,14 @@ class Lab extends Phaser.Scene{
     if(this.guest) NET.staleRun = NET.lastRun;   // ignore snapshots from before this restart
 
     // Game state. Everything that changes during a drill lives here.
-    // splashed: which player gets the eye splash. ps: what each player has on or is carrying.
-    // health: each player's own health (violations cost 10, wrong quiz answers cost 5). gate: the open question gate, or null.
-    this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, dead:null, splashed:this.me,
-              flags:{}, violations:[], mistakes:[], timer:null, t0:this.time.now, runT:0, done:false};
-    const fresh = () => ({ppe:false, carry:false, kit:false, out:false});
+    // A / B: progress on the two tracks of the spill response (see drill.js). aditi: where Aditi is. ps: what each player has on or is carrying.
+    // health: the team's shared health, kept in both entries so either player number reads the same value
+    // (violations cost 10, wrong quiz answers cost 5, and both players always lose it together). gate: the open question gate, or null.
+    this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, dead:null,
+              A:0, B:0, started:false, introSaid:false, aditi:{x:ADITI_HOME.x, y:ADITI_HOME.y},
+              timerFor:null, gateTimer:null, gateQ:[], mistakes:[],   // mistakes: every rule broken / wrong answer, for the report (report.js)
+              flags:{}, violations:[], timer:null, t0:this.time.now, runT:0, done:false};
+    const fresh = () => ({ppe:false, carry:false, kit:false, rep:false, out:false});
     this.ps = {1:fresh(), 2:fresh()};
     this.ranSent = {};
 
@@ -50,6 +53,14 @@ class Lab extends Phaser.Scene{
     const font = 'Atkinson Hyperlegible, sans-serif';
     const tag = (text, bg) => this.add.text(0, -28, text, {fontFamily:font, fontSize:'13px', fontStyle:'bold',
       color:'#fff', backgroundColor:bg, padding:{x:4,y:1}}).setOrigin(.5,1).setDepth(8);
+
+    // Maya and Aditi: two characters (not players). Drawn before the players so the players stay on top.
+    const npc = (name, color, tagColor) => ({
+      body: this.add.circle(0, 0, DOT_R, color).setStrokeStyle(3, hex('--paper')),
+      tag: this.add.text(0, 0, name, {fontFamily:font, fontSize:'13px', fontStyle:'bold',
+             color:'#fff', backgroundColor:tagColor, padding:{x:4,y:1}}).setOrigin(.5,1).setDepth(8)});
+    this.npcMaya = npc('Maya', 0x8E44AD, '#5B2C6F');
+    this.npcAditi = npc('Aditi', 0x16A085, '#0B5345');
 
     // The partner (two-player only): an orange circle, drawn only. Its position comes from the network.
     const q0 = STARTS[this.other];
@@ -111,6 +122,7 @@ class Lab extends Phaser.Scene{
   update(time, delta){
     if(this.updateNet()) return;    // net.js: partner, messages, host snapshot (does nothing in single-player)
     this.pTag.setPosition(this.player.x, this.player.y - DOT_R - 12);
+    this.updateNpcs();              // scene.js: Maya and Aditi
     this.syncQuiz();                // quiz.js: open / close the question dialog for the current gate
     if(this.s.dead){ this.player.body.setVelocity(0); return; }   // health reached 0: frozen until Restart
     if(this.s.done) return;
@@ -122,6 +134,7 @@ class Lab extends Phaser.Scene{
     this.checkRunning(dt, running);  // rules.js
     if(!this.guest){                 // the host (or single player) runs the drill
       this.checkRules();             // rules.js
+      this.updateResponse(dt);       // drill.js: Aditi walks to the shower
       this.updateTimer(dt);          // rules.js
       if(this.checkEvacuation()) return;  // rules.js
     }
@@ -130,6 +143,15 @@ class Lab extends Phaser.Scene{
     this.updateProximity();         // awareness.js
     this.updateNavigator();         // render.js
     this.drawTargetRing(time);      // render.js
+  }
+
+  // Draw Maya and Aditi where the drill says they are (Aditi's position is shared with the guest in two-player mode)
+  updateNpcs(){
+    const a = this.s.aditi;
+    this.npcMaya.body.setPosition(MAYA.x, MAYA.y);
+    this.npcMaya.tag.setPosition(MAYA.x, MAYA.y - DOT_R - 4);
+    this.npcAditi.body.setPosition(a.x, a.y);
+    this.npcAditi.tag.setPosition(a.x, a.y - DOT_R - 4);
   }
 
   // Keyboard or touch movement. Returns true while the player is running.

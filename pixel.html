@@ -85,6 +85,8 @@ const OBJ = [
   {id:'cubbyB',label:'Cubbies',x:722,y:40,w:18,h:58,kind:'cubby',note:'Store bags here and put on goggles, lab coat and gloves.'},
   {id:'flamTop',label:'Shelf',x:185,y:145,w:92,h:20,kind:'shelf',note:'Storage shelf.'},
   {id:'flam',label:'Flammables Cabinet',x:185,y:182,w:42,h:85,kind:'flam',note:'Flammables cabinet. Keep doors closed; return containers right after use.'},
+  // NEW: a separate corrosives cabinet in the open floor just west of the flammables cabinet (bases such as NaOH are kept here)
+  {id:'corr',label:'Corrosives Cabinet',x:140,y:182,w:42,h:85,kind:'corr',note:'Corrosives cabinet. Bases such as sodium hydroxide (NaOH) are stored here, away from the flammables. Keep doors closed; return containers right after use.'},
   {id:'freezer',label:'-80° Freezer',x:237,y:168,w:42,h:98,kind:'cold',note:'Ultra-low freezer. Wear cryo gloves; frostbite risk on contact.'},
   {id:'flamBot',label:'Shelf',x:185,y:270,w:92,h:20,kind:'shelf',note:'Storage shelf.'},
   {id:'fluid',label:'Fluid Friction',x:402,y:232,w:25,h:124,kind:'equip',note:'Fluid friction rig. Check fittings for leaks before running.'},
@@ -104,7 +106,7 @@ const OBJ = [
   {id:'coldisp',label:'Column Display',x:311,y:811,w:54,h:101,kind:'equip',note:'Distillation column display.'},
   {id:'piping',label:'Piping',x:365,y:844,w:98,h:14,kind:'shelf',note:'Piping run. Mind your step.'},
   {id:'gantry',label:'Gantry',x:239,y:913,w:125,h:47,kind:'equip',note:'Gantry crane. Stay clear of suspended loads.'},
-  {id:'tableW',label:'Table',x:99,y:887,w:82,h:40,kind:'table',note:'Work table.'},
+  {id:'tableW',label:'Table',x:99,y:887,w:82,h:40,kind:'table',note:'Work table with the lab computer and phone: look up Safety Data Sheets (SDS) and report incidents here.'},
   {id:'steam',label:'Steam Bench',x:109,y:1052,w:182,h:47,kind:'hot',note:'Steam bench. Hot surfaces and an ignition source; keep solvents away.'},
   {id:'column',label:'Column',x:291,y:1057,w:43,h:42,kind:'equip',note:'Column base.'},
   {id:'hx',label:'Heat Exchanger',x:334,y:1047,w:100,h:52,kind:'hot',note:'Heat exchanger. Hot lines; do not touch without heat-resistant gloves.'},
@@ -122,18 +124,37 @@ const KIT_MARKER = {label:'kit',x:348,y:375,w:54,h:26};
 const UTILS = [[502,266],[686,268],[313,512],[526,512],[680,510],[83,510],[89,822],[515,818]];
 const TROUGH = {label:'Drain Trough',x:428,y:46,w:20,h:1052};
 const SPILL = {x:290,y:478,r:24};
+
+// The scenario from the ChemE Lab Simulation Google Form: Maya spills concentrated NaOH and some splashes onto Aditi's
+// forearm and sleeve. Maya and Aditi are NEW characters on open floor; nothing in the floor plan was moved
+// (the only map addition is the corrosives cabinet above).
+const MAYA = {x:296, y:528};          // Maya stands just south of the spill spot
+const ADITI_HOME = {x:240, y:483};    // Aditi starts west of the spill spot, in the gap between the left benches
+const ADITI_SHOWER = {x:665, y:830};  // where Aditi stands to rinse: beside the existing eye wash + safety shower
+const ADITI_WALK_SECS = 8, SHOWER_SECS = 10, RINSE_SECS = 15;   // the rinse is really 15 minutes; sped up for the drill
+const ADITI_SPEED = Math.hypot(ADITI_SHOWER.x-ADITI_HOME.x, ADITI_SHOWER.y-ADITI_HOME.y) / ADITI_WALK_SECS;
+// Instructions for the spill response. Track A (Aditi): aditi, shower, rinse. Track B (spill): secure, kit, sds, clean.
+const RESPOND = {
+  intro:'Maya was carrying the concentrated sodium hydroxide (NaOH) and accidentally spilled it. Some of the corrosive base splashed onto Aditi’s forearm and lab coat sleeve, and a puddle is forming on the floor. Aditi can still talk and help.',
+  aditi:'Aditi has NaOH on her forearm and sleeve. Go to Aditi, on the west side of the spill, and press E to help her to the safety shower.',
+  shower:'Get to the eye wash and safety shower with Aditi within 10 seconds!',
+  rinse:'Aditi is rinsing under the safety shower. In real life she rinses for 15 minutes; here it is sped up.',
+  secure:'Secure the area: stand near the spill, without stepping in it, and press E to set up a warning, keep others away and notify your supervisor.',
+  kit:'Fetch the spill kit near the centrifugal pump. Don’t walk through the spill.',
+  sds:'Before cleaning, look up the NaOH Safety Data Sheet (SDS) on the lab computer, at the table by the west wall, and confirm with your supervisor that the spill is safe to clean.',
+  clean:'Clean up the NaOH spill with the kit, wearing the recommended PPE. Don’t walk through it.'
+};
 const ASSEMBLY = {x:800,y:600};
 const TREES = [[-35,180],[-38,420],[-30,980],[800,250],[805,880],[790,1130],[180,1150],[470,1155],[300,-35],[690,-40]];
 const START = {x:625,y:72};
 
 const STEPS = [
   {id:'ppe',   text:'Put on your PPE at the cubbies by the entrance.', target:['cubbyA','cubbyB']},
-  {id:'get',   text:'Collect the acetone bottle from the flammables cabinet.', target:['flam']},
-  {id:'hood',  text:'Dispense the acetone inside the fume hood.', target:['hood']},
-  {id:'return',text:'Return the bottle to the flammables cabinet.', target:['flam']},
-  {id:'kit',   text:'Spill by the benches! Fetch the spill kit near the centrifugal pump.', target:['spillkit'], urgent:true},
-  {id:'clean', text:'Clean up the spill. Don’t walk through it.', target:['spill'], urgent:true},
-  {id:'eyewash',text:'A drop splashed into your eye. Get to the eye wash and safety shower by the upper wall, just left of the door!', target:['eyewash'], urgent:true, timer:10},
+  {id:'get',   text:'Collect the bottle of NaOH from the corrosives cabinet, just west of the flammables cabinet.', target:['corr']},
+  {id:'give',  text:'Take the NaOH to Maya, who is working beside the centrifugal pump in the middle of the room.', target:['maya']},
+  // The spill response is one step with two tracks (see goal() and act() below). You do Aditi's track first, then the spill track.
+  {id:'respond', text:'NaOH spill! Maya spilled concentrated sodium hydroxide and some splashed onto Aditi’s forearm and sleeve.', target:['aditi','eyewash','spillkit','spill'], urgent:true},
+  {id:'report', text:'Report the spill: use the lab computer and phone on the table by the west wall to call EH&S and file the OARS report.', target:['tableW']},
   {id:'evac',  text:'Fire alarm! Leave the building and walk to the assembly point outside.', target:['assembly'], urgent:true, timer:35},
 ];
 const FONT = '"Pixelify Sans", ui-rounded, sans-serif';
@@ -215,6 +236,10 @@ function drawFurniture(c,w,h,o){
       R(c,'#8A6510',w/2,2,1,h-fh-3); R(c,'#2B1E16',w/2-2,(h-fh)/2-1,1,4); R(c,'#2B1E16',w/2+2,(h-fh)/2-1,1,4);
       const lx=w/2-6, ly=8; R(c,'#2B1E16',lx,ly,12,12); R(c,'#C8102E',lx+1,ly+1,10,10);
       R(c,'#F6A623',lx+4,ly+3,4,6); R(c,'#FFE08A',lx+5,ly+5,2,3); break; }
+    case 'corr': { const fh=block(c,w,h,'#F1F1EE','#C9CBC6');
+      R(c,'#8E9188',w/2,2,1,h-fh-3); R(c,'#2B1E16',w/2-2,(h-fh)/2-1,1,4); R(c,'#2B1E16',w/2+2,(h-fh)/2-1,1,4);
+      const lx=w/2-6, ly=8; R(c,'#2B1E16',lx,ly,12,12); R(c,'#FFFFFF',lx+1,ly+1,10,10);
+      R(c,'#2B1E16',lx+3,ly+3,2,3); R(c,'#2B1E16',lx+7,ly+3,2,3); R(c,'#2B1E16',lx+3,ly+7,6,2); break; }
     case 'cold': { const fh=block(c,w,h,'#EDF1F4','#C4CCD3');
       R(c,'#2B1E16',6,6,w-12,8); R(c,'#3A7BD5',7,7,w-14,6); R(c,'#BFE3FF',8,8,6,2); R(c,'#8E99A3',w-7,18,2,h-fh-26); break; }
     case 'wash': { const fh=block(c,w,h,'#B7C1C9','#8E99A3');
@@ -312,7 +337,8 @@ class Lab extends Phaser.Scene{
   create(){
     this.makeTextures();
     this.player=null; this.lastMsg=null; this.result=null;
-    this.s={step:0,ppe:false,carry:false,kit:false,spill:false,score:100,flags:{},violations:[],timer:null,t0:this.time.now,runT:0,done:false,dir:'d'};
+    this.s={step:0,ppe:false,carry:false,kit:false,spill:false,score:100,flags:{},violations:[],timer:null,t0:this.time.now,runT:0,done:false,dir:'d',
+            A:0,B:0,aditi:{x:ADITI_HOME.x,y:ADITI_HOME.y},timerFor:null};
     const cam=this.cameras.main; cam.setBounds(WB.x,WB.y,WB.w,WB.h); cam.setRoundPixels(true);
 
     // ground
@@ -371,6 +397,14 @@ class Lab extends Phaser.Scene{
     this.physics.world.setBounds(WB.x+10,WB.y+10,WB.w-20,WB.h-20);
     this.physics.add.collider(this.player,this.solids);
     this.held=this.add.image(0,0,'bottle').setVisible(false);
+
+    // Maya and Aditi (characters, not the player): the same pixel person, tinted. Aditi's position changes during the drill.
+    const npc=(name,tint)=>({
+      sp:this.add.sprite(0,0,'p_civ','d0').setTint(tint),
+      tg:this.add.text(0,0,name,{fontFamily:FONT,fontSize:'9px',fontStyle:'700',color:'#FFFFFF',backgroundColor:'#3A2716',padding:{x:2,y:1},resolution:4}).setOrigin(.5,1)});
+    this.npcMaya=npc('Maya',0xD9B3F0); this.npcAditi=npc('Aditi',0x9FE0CF);
+    this.npcObjs=[this.npcMaya.sp,this.npcMaya.tg,this.npcAditi.sp,this.npcAditi.tg];
+    this.updateNpcs();
     this.marker=this.add.image(0,0,'marker').setDepth(3000);
 
     cam.startFollow(this.player,true,.15,.15);
@@ -382,7 +416,7 @@ class Lab extends Phaser.Scene{
     this.mini.centerOn(WB.x+WB.w/2,WB.y+WB.h/2);
     this.miniDot=this.add.circle(0,0,22,0xE2302D).setStrokeStyle(8,0xFFFFFF).setDepth(5000);
     this.miniTgt=this.add.circle(0,0,22,0xF2C200).setStrokeStyle(8,0x2B1E16).setDepth(4999);
-    cam.ignore([this.miniDot,this.miniTgt]); this.mini.ignore([this.marker]);
+    cam.ignore([this.miniDot,this.miniTgt]); this.mini.ignore([this.marker,...this.npcObjs]);
     this.mini.setVisible(this.scale.width>=640);
 
     // input
@@ -411,14 +445,52 @@ class Lab extends Phaser.Scene{
   get step(){ return STEPS[this.s.step]; }
   feet(){ return this.player.body.center; }
 
+  // ----- The spill response (step 'respond'): Aditi's track (aditi, shower, rinse), then the spill track (secure, kit, sds, clean) -----
+  // What you should be doing now, or null when everything is handled. The spill track unlocks once Aditi is rinsing.
+  goal(){ const s=this.s; if(s.A<2) return ['aditi','shower'][s.A]; return ['secure','kit','sds','clean'][s.B]||(s.A===2?'rinse':null); }
+  taskText(){
+    const st=this.step; if(!st) return ''; if(st.id!=='respond') return st.text;
+    const g=this.goal(); if(!g) return 'Everything here is handled.';
+    return RESPOND[g]+(!['aditi','shower','rinse'].includes(g)&&this.s.A===2?' Aditi is still rinsing.':'');
+  }
+  npcList(){ return [{label:'Maya',x:MAYA.x,y:MAYA.y,w:0,h:0},{label:'Aditi',x:this.s.aditi.x,y:this.s.aditi.y,w:0,h:0}]; }
+  nearNpc(label,d=28){ const f=this.feet(); return this.npcList().find(n=>(!label||n.label===label)&&Math.hypot(f.x-n.x,f.y-n.y)<=d); }
+  farFromSpill(){ const f=this.feet(); return Math.hypot(f.x-SPILL.x,f.y-SPILL.y)>=SPILL.r+10; }
+  npcNote(n){
+    const s=this.s, pre=['ppe','get','give'].includes(this.step.id);
+    if(n.label==='Maya') return pre?'Maya: I need the NaOH for our experiment. Could you bring me a bottle?':'Maya: I’m so sorry, I spilled the NaOH! Is Aditi okay?';
+    return pre?'Aditi: I’m in the middle of my experiment with Maya.'
+      :s.A===0?'Aditi: The NaOH is on my forearm and sleeve and it’s starting to sting! Help me to the safety shower.'
+      :s.A===1?'Aditi: Let’s get to the safety shower.':s.A===2?'Aditi: The water is helping. I’ll keep rinsing.':'Aditi: Thank you. I’ll get checked out.';
+  }
+  updateNpcs(){
+    const ad=this.s.aditi;
+    this.npcMaya.sp.setPosition(MAYA.x,MAYA.y-10).setDepth(100+MAYA.y+3); this.npcMaya.tg.setPosition(MAYA.x,MAYA.y-28).setDepth(5000);
+    this.npcAditi.sp.setPosition(ad.x,ad.y-10).setDepth(100+ad.y+3); this.npcAditi.tg.setPosition(ad.x,ad.y-28).setDepth(5000);
+  }
+  // A stage of the response is done: say so, and either carry on with the next stage or, when both tracks are done, the next step
+  trackDone(msg){
+    const s=this.s; this.say(msg,'good'); beep(1320,.08,2,'triangle');
+    if(s.A>=3&&s.B>=4){ s.step++; this.enterStep(); } else this.syncSub(true);
+  }
+  // Timers and instruction for the current response stage. Shower: 10 s to get there (violation if late). Rinse: 15 s, no penalty.
+  syncSub(announceIt){
+    const s=this.s, key=s.A===1?'shower':s.A===2?'rinse':null;
+    if(key){ if(s.timerFor!==key){ s.timer=key==='shower'?SHOWER_SECS:RINSE_SECS; s.timerFor=key; s.timerFailed=false; s.warned=false; } }
+    else if(s.timerFor){ s.timer=null; s.timerFor=null; }
+    if(announceIt) this.say(this.taskText(),'alert');
+  }
+
   enterStep(){
     if(this.s.pendingFirst===false && this.s.entered===this.s.step) return;
     this.s.pendingFirst=false; this.s.entered=this.s.step;
     const st=this.step; if(!st) return this.finish();
-    if(st.id==='kit'){ this.s.spill=true; this.spill.setVisible(true); beep(660,.12,2); this.cameras.main.shake(200,.003); }
-    if(st.id==='eyewash') beep(520,.2,2);
+    if(st.id==='respond'){   // the NaOH spills
+      this.s.spill=true; this.spill.setVisible(true); beep(660,.12,2); this.cameras.main.shake(200,.003);
+      this.say(RESPOND.intro,'alert'); this.syncSub(true); return;
+    }
     if(st.id==='evac'){ this.alarm=this.time.addEvent({delay:900,loop:true,callback:()=>beep(990,.3,1,'sawtooth')}); }
-    this.s.timer=st.timer||null; this.s.timerFailed=false; this.s.warned=false;
+    this.s.timer=st.timer||null; this.s.timerFor=null; this.s.timerFailed=false; this.s.warned=false;
     this.say(st.text, st.urgent?'alert':null);
   }
   advance(msg){
@@ -433,30 +505,50 @@ class Lab extends Phaser.Scene{
   }
   nearObj(ids,d=20){ const f=this.feet(); return OBJ.find(o=>ids.includes(o.id)&&distToRect(f.x,f.y,o)<=d); }
   nearest(d=20){ const f=this.feet(); let best=null,bd=d; OBJ.forEach(o=>{ const k=distToRect(f.x,f.y,o); if(k<=bd){bd=k;best=o;} }); return best; }
-  nearSpill(){ const f=this.feet(); return Math.hypot(f.x-SPILL.x,f.y-SPILL.y)<SPILL.r+26; }
+  nearSpill(extra=26){ const f=this.feet(); return Math.hypot(f.x-SPILL.x,f.y-SPILL.y)<SPILL.r+extra; }
   canAct(){ const st=this.step; if(!st||this.s.done) return false;
-    if(st.id==='clean') return this.nearSpill(); if(st.id==='evac') return false; return !!this.nearObj(st.target); }
+    if(st.id==='give') return !!this.s.carry&&!!this.nearNpc('Maya')&&this.farFromSpill();
+    if(st.id==='respond'){ const g=this.goal();
+      return g==='aditi'?!!this.nearNpc('Aditi'):g==='secure'?this.nearSpill(40):g==='kit'?!!this.nearObj(['spillkit']):g==='sds'?!!this.nearObj(['tableW']):g==='clean'?this.nearSpill():false; }
+    if(st.id==='evac') return false; return !!this.nearObj(st.target); }
+  // Name shown with the "Press E" cue
+  actLabel(){ const st=this.step;
+    if(st.id==='give') return 'Maya';
+    if(st.id==='respond'){ const g=this.goal(); return {aditi:'Aditi',secure:'Spill area',kit:'Spill Kit',sds:'Table',clean:'Spill'}[g]||''; }
+    const o=this.nearObj(st.target); return o?o.label:''; }
 
   act(){
     if(this.s.done) return;
     if(this.s.pendingFirst){ this.enterStep(); return; }
     const st=this.step;
     if(st.id==='ppe'&&this.nearObj(['cubbyA','cubbyB'])){ this.s.ppe=true; return this.advance('Bag stashed. Goggles, lab coat and nitrile gloves on. Looking sharp!'); }
-    if(st.id==='get'&&this.nearObj(['flam'])){ this.s.carry=true; return this.advance('Got the acetone. Carry it carefully, with both hands.'); }
-    if(st.id==='hood'){
-      if(this.nearObj(['hood'])) return this.advance('Dispensed inside the hood with the sash lowered. Nice.');
-      if(this.nearObj(OBJ.filter(o=>o.kind==='bench').map(o=>o.id))) return this.violate('bench','Tried to dispense acetone on an open bench. Volatile solvents go in the fume hood.');
+    if(st.id==='get'&&this.nearObj(['corr'])){ this.s.carry=true; return this.advance('Picked up the bottle of NaOH. Carry it with both hands.'); }
+    if(st.id==='give'&&this.nearNpc('Maya')){
+      if(!this.s.carry) return;
+      if(!this.farFromSpill()) return this.say('Step back a little, south of Maya, before you hand her the bottle.');
+      this.s.carry=false; this.say('Maya takes the bottle, loses her grip and the NaOH spills!'); return this.advance();
     }
-    if(st.id==='return'&&this.nearObj(['flam'])){ this.s.carry=false; return this.advance('Bottle back in the cabinet, doors closed.'); }
-    if(st.id==='kit'&&this.nearObj(['spillkit'])){ this.s.kit=true; return this.advance('Spill kit in hand: absorbent pads, scoop and a waste bag.'); }
-    if(st.id==='clean'&&this.nearSpill()){ this.s.spill=false; this.s.kit=false; this.spill.setVisible(false);
-      return this.advance('Absorbed from the edges inward and bagged as hazardous waste.'); }
-    if(st.id==='eyewash'&&this.nearObj(['eyewash'])) return this.advance('Eyewash running. In a real splash, flush for 15 minutes and report it.');
+    if(st.id==='respond'){
+      const s=this.s;
+      if(s.A===0&&this.nearNpc('Aditi')){ s.A=1; return this.trackDone('Aditi is walking to the safety shower. Go with her, and be there within 10 seconds!'); }
+      if(s.B===0&&this.nearSpill(40)){
+        if(s.A<2) return this.say('Help Aditi first. She has NaOH on her skin and needs the safety shower.');
+        s.B=1; return this.trackDone('Area secured: warning set up, other students kept away, and your supervisor has been notified.'); }
+      if(s.B===1&&this.nearObj(['spillkit'])){
+        if(s.A<2) return this.say('Help Aditi first. She has NaOH on her skin and needs the safety shower.');
+        s.kit=true; s.B=2; return this.trackDone('Spill kit in hand: gloves, goggles, absorbent pads, a waste bag and a bucket.'); }
+      if(s.B===2&&this.nearObj(['tableW'])){ s.B=3;
+        return this.trackDone('SDS checked: NaOH burns skin and eyes and needs tightly fitting splash goggles and nitrile gloves. Your supervisor confirms trained personnel can clean the spill.'); }
+      if(s.B===3&&this.nearSpill()){ s.spill=false; s.kit=false; this.spill.setVisible(false); s.B=4;
+        return this.trackDone('Splash goggles and nitrile gloves on. NaOH absorbed with compatible pads, then everything bagged as hazardous waste.'); }
+    }
+    if(st.id==='report'&&this.nearObj(['tableW'])) return this.advance('EH&S has been called and the OARS report is filed.');
+    const npc=this.nearNpc(); if(npc) return this.say(this.npcNote(npc));
     const o=this.nearest(); if(o) this.say(o.label+': '+o.note);
   }
   describe(){
     const f=this.feet();
-    const list=OBJ.map(o=>({o,d:distToRect(f.x,f.y,o)})).sort((a,b)=>a.d-b.d).slice(0,3)
+    const list=[...OBJ,...this.npcList()].map(o=>({o,d:distToRect(f.x,f.y,o)})).sort((a,b)=>a.d-b.d).slice(0,3)
       .map(({o,d})=>`${o.label}, ${(d*M_PER_PX).toFixed(1)} m ${compass(o.x+o.w/2-f.x,o.y+o.h/2-f.y)}`);
     const t=this.targetPoint(); let extra='';
     if(t){ extra=` Your target is about ${(Math.hypot(t.x-f.x,t.y-f.y)*M_PER_PX).toFixed(1)} m ${compass(t.x-f.x,t.y-f.y)}.`; }
@@ -464,6 +556,14 @@ class Lab extends Phaser.Scene{
   }
   targetPoint(){
     const st=this.step; if(!st||this.s.done) return null; const f=this.feet();
+    if(st.target[0]==='maya') return {x:MAYA.x,y:MAYA.y-22};
+    if(st.id==='respond'){
+      const g=this.goal(), ad=this.s.aditi;
+      if(g==='aditi') return {x:ad.x,y:ad.y-22};
+      if(g==='secure'||g==='clean') return {x:SPILL.x,y:SPILL.y-18};
+      const id=g==='kit'?'spillkit':g==='sds'?'tableW':g?'eyewash':null; const o=OBJ.find(o=>o.id===id);
+      return o?{x:o.x+o.w/2,y:o.y-4}:null;
+    }
     if(st.target[0]==='spill') return {x:SPILL.x,y:SPILL.y-18};
     if(st.target[0]==='assembly') return {x:ASSEMBLY.x,y:ASSEMBLY.y-40};
     const o=OBJ.filter(o=>st.target.includes(o.id)).sort((a,b)=>distToRect(f.x,f.y,a)-distToRect(f.x,f.y,b))[0];
@@ -480,6 +580,7 @@ class Lab extends Phaser.Scene{
   update(time,delta){
     const p=this.player, k=this.keys, dt=delta/1000, f=this.feet();
     this.miniDot.setPosition(f.x,f.y);
+    this.updateNpcs();
     const t=this.targetPoint();
     this.marker.setVisible(!!t); this.miniTgt.setVisible(!!t);
     if(t){ this.marker.setPosition(t.x,t.y-6+Math.round(Math.sin(time/180)*3)); this.miniTgt.setPosition(t.x,t.y+20); }
@@ -501,21 +602,30 @@ class Lab extends Phaser.Scene{
 
     // Mirror canvas-only cues (name tag, E prompt) to the screen reader and read-aloud channels when they change.
     const nb=this.nearest(20), can=this.canAct();
-    const tObj=can&&this.step&&this.step.id!=='clean'?this.nearObj(this.step.target):null;
-    const m=can?(tObj?tObj.label:'Spill')+'. Press E.':(nb?nb.label:'');
+    const m=can?this.actLabel()+'. Press E.':(nb?nb.label:'');
     if(m!==this.s.nearMsg){ this.s.nearMsg=m; if(m){ announce(m); speakText(m); } }
 
     if(this.s.pendingFirst) return;
     this.s.runT=running?this.s.runT+dt:0;
     if(this.s.runT>.8) this.violate(this.step.id==='evac'?'runEvac':'run', this.step.id==='evac'?'Ran during the evacuation. Walk quickly, don’t run.':'Ran inside the lab. Walking keeps spills and collisions from happening.');
     if(!this.s.ppe&&Math.hypot(f.x-START.x,f.y-START.y)>150) this.violate('ppe','Entered the work area without PPE.');
-    if(this.s.carry&&this.nearObj(['steam','hx'],50)) this.violate('ignite','Carried acetone next to the steam bench / heat exchanger, an ignition source.');
     if(this.s.spill&&Math.hypot(f.x-SPILL.x,f.y-SPILL.y)<SPILL.r) this.violate('spill','Walked through the spill and tracked it across the floor.');
+
+    // Aditi walks to the shower; the rinse starts when you arrive with her
+    if(this.step.id==='respond'&&this.s.A===1){
+      const ad=this.s.aditi, dx=ADITI_SHOWER.x-ad.x, dy=ADITI_SHOWER.y-ad.y, dd=Math.hypot(dx,dy);
+      if(dd>2){ const k2=Math.min(dd,ADITI_SPEED*dt); ad.x+=dx/dd*k2; ad.y+=dy/dd*k2; }
+      else if(distToRect(f.x,f.y,OBJ.find(o=>o.id==='eyewash'))<=70){ this.s.A=2;
+        this.trackDone('Aditi is under the safety shower. She has to rinse for at least 15 minutes (sped up to 15 seconds here).'); }
+    }
 
     if(this.s.timer!==null){ this.s.timer-=dt;
       if(!this.s.warned&&this.s.timer<=5&&this.s.timer>0){ this.s.warned=true; announce('5 seconds left.'); speakText('5 seconds left.'); }
-      if(this.s.timer<=0&&!this.s.timerFailed){ this.s.timerFailed=true;
-        this.violate('timer-'+this.step.id, this.step.id==='evac'?'Too slow reaching the assembly point.':'Took more than 10 s to reach the eyewash.'); } }
+      if(this.s.timer<=0){
+        if(this.step.id==='respond'&&this.s.A===2){ this.s.timer=null; this.s.timerFor=null; this.s.A=3;
+          this.trackDone('Aditi has finished rinsing. In real life that is at least 15 minutes, then she needs a medical evaluation.'); }
+        else if(!this.s.timerFailed){ this.s.timerFailed=true;
+          this.violate('timer-'+this.step.id, this.step.id==='evac'?'Too slow reaching the assembly point.':'Took more than 10 s to get Aditi to the safety shower.'); } } }
     if(this.step.id==='evac'&&Math.hypot(f.x-ASSEMBLY.x,f.y-ASSEMBLY.y)<40) this.advance('Made it to the assembly point. Everyone accounted for.');
   }
 }
@@ -567,11 +677,11 @@ class Hud extends Phaser.Scene{
     this.drawMapFrame();
     // quest box
     const urgent=st&&st.urgent&&!s.done;
-    const key=[s.pendingFirst,s.step,s.score,s.ppe,s.carry,s.kit,s.done,urgent,Math.ceil(s.timer||0),W,H].join('|');
+    const key=[s.pendingFirst,s.step,s.A,s.B,s.score,s.ppe,s.carry,s.kit,s.done,urgent,Math.ceil(s.timer||0),W,H].join('|');
     if(key!==this.lastKey){ this.lastKey=key;
       this.qStep.setText(s.done?'Drill complete':`Step ${s.step+1} of ${STEPS.length}${urgent?'  (urgent)':''}`).setColor(urgent?'#C8102E':'#7A5E40');
-      this.qTask.setText(s.done?`Score ${s.score}/100`:(s.pendingFirst?'Press E or wait to begin.':st.text));
-      this.qStat.setText(`Score ${s.score}   ${s.ppe?'PPE on':'No PPE'}   ${s.carry?'Holding acetone':(s.kit?'Holding spill kit':'Hands free')}`);
+      this.qTask.setText(s.done?`Score ${s.score}/100`:(s.pendingFirst?'Press E or wait to begin.':L.taskText()));
+      this.qStat.setText(`Score ${s.score}   ${s.ppe?'PPE on':'No PPE'}   ${s.carry?'Holding NaOH':(s.kit?'Holding spill kit':'Hands free')}`);
       const hasT=s.timer!==null&&!s.done;
       const qh=40+this.qTask.height+(hasT?36:0)+28;
       this.gQuest.clear(); this.frame(this.gQuest,this.qx,this.qy,this.qw,qh);

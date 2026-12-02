@@ -55,6 +55,19 @@ function startGame(){
     const q = $('quiz'), f = q.hidden ? null : q.querySelector('input,textarea,button');
     (f || $('game')).focus();
   };
+  // Two-player: show the room code in the Quick controls dialog too (it is also in the side panel), so Player 1 can
+  // read it out or copy it straight away and give it to Player 2
+  if(NET.on){
+    $('tutorialRoom').hidden = false;
+    $('tutorialRoomHint').textContent = NET.role === 1 ? 'Give this room code to Player 2 so they can join:' : 'You joined room (as Player 2):';
+    $('tutorialRoomCode').textContent = NET.room;
+    $('tutorialRoomCode').setAttribute('aria-label', 'Room code: ' + NET.room.split('').join(' '));
+    $('btnCopyRoom').onclick = async () => {
+      let ok = false;
+      try{ await navigator.clipboard.writeText(NET.room); ok = true; }catch(e){}
+      $('copyStatus').textContent = ok ? 'Copied.' : 'Could not copy. Select the code and copy it.';
+    };
+  }
   $('controlsTutorial').showModal();
   $('btnAct').onclick  = () => scene().act();
   $('btnDesc').onclick = () => scene().describe();
