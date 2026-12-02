@@ -19,10 +19,7 @@ const RenderMethods = {
 
     // utility boxes
     g.lineStyle(1.5, hex('--line'), .7);
-    UTILS.forEach(([x,y,diameter]) => {
-      if(diameter) g.strokeCircle(x, y, diameter/2);
-      else g.strokeRect(x-11, y-8, 22, 16);
-    });
+    UTILS.forEach(([x,y]) => g.strokeCircle(x, y, UTILITY_RADIUS));
 
     // equipment
     OBJ.forEach(o => {

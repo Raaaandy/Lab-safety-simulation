@@ -62,8 +62,9 @@ const OBJ = [
   {id:'tableE',label:'Table',x:585,y:846,w:40,h:98,kind:'table', alt:'Black lab table with lab equipment on top of the table. Two barstools by table.', pic:'assets/lab_table.jpeg', note:'Work table. Height is not adjustable.'},
 ];
 
-// Utility centers, with an optional circle diameter.
-const UTILS = [[502,266],[567,265],[190,426],[575,467],[566,316],[83,510],[489,469],[499,315],[187,539],[195,1040,16],[188,383,16],[189,688,16]];
+// Centers and shared radius of the utility boxes.
+const UTILS = [[502,266],[567,265],[190,426],[575,467],[566,316],[83,510],[489,469],[499,315],[187,539],[195,1040],[188,383],[189,688]];
+const UTILITY_RADIUS = 8;
 const FIRST_AID = {x:940,y:40,size:32,box:44};
 const KIT_MARKER = {label:'Spill Kit',x:345,y:540,w:59,h:60};
 const TROUGH = {label:'Drain Trough',x:428,y:46,w:20,h:1052};

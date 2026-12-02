@@ -259,11 +259,7 @@ const QuizMethods = {
           for(let y=TROUGH.y;y<TROUGH.y+TROUGH.h;y+=7) svg('line',{x1:TROUGH.x,y1:y,x2:TROUGH.x+5,y2:y+7,stroke:'var(--line)','stroke-width':1,opacity:.55});
           const objectFill={hood:'var(--hood)',flam:'var(--flam)',wash:'var(--wash)',cab:'var(--cab)',hot:'var(--flam)',cold:'var(--cab)',corr:'var(--hood)',computer:'var(--computer)',cubby:'var(--obj)',bench:'var(--obj)',equip:'var(--obj)',table:'var(--obj)'};
           const objectStroke={hood:'var(--yellow)',flam:'var(--red)',wash:'var(--green)',cab:'var(--blue)',hot:'var(--red)',corr:'var(--yellow)'};
-          UTILS.forEach(([x,y,diameter])=>{
-            const style={fill:'none',stroke:'var(--line)','stroke-width':1.5,opacity:.7};
-            if(diameter) svg('circle',{cx:x,cy:y,r:diameter/2,...style});
-            else svg('rect',{x:x-11,y:y-8,width:22,height:16,...style});
-          });
+          UTILS.forEach(([x,y])=>svg('circle',{cx:x,cy:y,r:UTILITY_RADIUS,fill:'none',stroke:'var(--line)','stroke-width':1.5,opacity:.7}));
           WALLS.forEach(([x,y,w,h])=>svg('rect',{x,y,width:w,height:h,fill:'#30343b'}));
           OBJ.filter(o=>o.mapVisible!==false).forEach(o=>{
             svg('rect',{x:o.x,y:o.y,width:o.w,height:o.h,fill:objectFill[o.kind]||'var(--obj)',stroke:objectStroke[o.kind]||'var(--line)','stroke-width':objectStroke[o.kind]?3:1.5});

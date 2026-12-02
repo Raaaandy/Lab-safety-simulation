@@ -85,9 +85,8 @@
   });
 
   add('TROUGH', TROUGH.label, TROUGH, '#dcecf1', {caption: TROUGH.label});
-  UTILS.forEach(([x, y, diameter], i) => add(`UTILS:${i}`, `Utility box ${i + 1}`,
-    {x, y}, 'none', {shape: diameter ? 'ellipse' : 'rectangle',
-      radius: (diameter ?? 16) / 2, utility: true}));
+  UTILS.forEach(([x, y], i) => add(`UTILS:${i}`, `Utility box ${i + 1}`,
+    {x, y}, 'none', {radius: UTILITY_RADIUS, utility: true}));
   const colors = {hood:'#ffe5a0', corr:'#ffe5a0', flam:'#f4c8bf', hot:'#f4c8bf',
     computer:'#a8a8a8', wash:'#bbebd8', cab:'#c8dcfa', cold:'#c8dcfa'};
   OBJ.forEach(object => add(`OBJ:${object.id}`, `${object.label.replace(/\n/g, ' ') || object.id} (${object.id})`,
@@ -131,8 +130,7 @@
       item.group.classList.toggle('selected', item === selected);
       item.group.style.display = item.deleted || (item.hidden && item !== selected) ? 'none' : '';
       const appearance = item.appearance;
-      const width = w ?? (item.utility && appearance.shape !== 'ellipse'
-        ? appearance.diameter * 22 / 16 : appearance.diameter);
+      const width = w ?? appearance.diameter;
       const height = h ?? appearance.diameter;
       const corner = appearance.shape === 'rounded' ? Math.min(10, width / 4, height / 4) : 0;
       for (const [key, value] of Object.entries({
