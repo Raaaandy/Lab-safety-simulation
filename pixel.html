@@ -49,7 +49,7 @@ summary{cursor:pointer;font-weight:600}
   <h1>B035 Lab Safety Simulator</h1>
   <p>Chemical engineering lab, ground floor. 2665 sq ft of things to be careful around.</p>
 </header>
-<div id="game" tabindex="0" aria-label="Lab game view. Arrow keys or WASD to walk, E to interact, Q to describe surroundings, M to toggle the map."></div>
+<div id="game" tabindex="0" aria-label="Lab game view. Use WASD to walk, E to interact, Q to describe surroundings, M to toggle the map. Arrow keys navigate the page."></div>
 <div class="bar">
   <button id="btnAct" type="button">Interact (E)</button>
   <button id="btnDesc" type="button">Describe (Q)</button>
@@ -61,10 +61,15 @@ summary{cursor:pointer;font-weight:600}
 </div>
 <details open>
   <summary>Event log</summary>
+  <div class="bar" role="group" aria-label="Download event log">
+    <button id="btnDownloadLogMd" type="button">Download Markdown</button>
+    <button id="btnDownloadLogWord" type="button">Download Word</button>
+  </div>
   <ul id="log"></ul>
 </details>
 <div id="sr" class="sr" role="log" aria-live="polite"></div>
 
+<script src="js/event-export.js"></script>
 <script>
 // ================= Floor plan data (traced from BNS_035_Floor_Plan.pdf, ~1 px = 1.8 cm) =================
 const M_PER_PX = 0.018;
@@ -186,8 +191,15 @@ function speakText(msg){
 // Browsers block speech until the first key press or tap, so repeat the last message once that happens.
 function firstGesture(){ if(heardGesture) return; heardGesture=true; if(speak&&lastSpoken&&'speechSynthesis' in window&&!speechSynthesis.speaking) speakText(lastSpoken); }
 window.addEventListener('keydown',firstGesture); window.addEventListener('pointerdown',firstGesture);
-function domLog(msg,cls){
-  const li=document.createElement('li'); li.textContent=msg; if(cls) li.className=cls; $('log').prepend(li);
+function domLog(msg,cls,details=[]){
+  const li=document.createElement('li'); li.textContent=msg; if(cls) li.className=cls;
+  li.dataset.exportText=JSON.stringify([msg,...details]);
+  if(details.length){
+    const list=document.createElement('ul');
+    details.forEach(detail=>{ const item=document.createElement('li'); item.textContent=detail; list.append(item); });
+    li.append(list);
+  }
+  $('log').prepend(li);
   announce(msg); speakText(msg);
 }
 let actx;
@@ -421,18 +433,17 @@ class Lab extends Phaser.Scene{
     this.mini.setVisible(this.scale.width>=640);
 
     // input
-    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,E,Q,SPACE,M,MINUS,PLUS');
+    this.keys=this.input.keyboard.addKeys('W,A,S,D,SHIFT,E,Q,SPACE,M,MINUS,PLUS');
     this.keys.E.on('down',()=>this.act()); this.keys.SPACE.on('down',()=>this.act());
     this.keys.Q.on('down',()=>this.describe()); this.keys.M.on('down',()=>this.toggleMap());
     this.keys.MINUS.on('down',()=>this.setZoom(Math.max(1,(this.zoomPick||3)-1)));
     this.keys.PLUS.on('down',()=>this.setZoom(Math.min(5,(this.zoomPick||3)+1)));
-    this.input.keyboard.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
     this.ptr=null;
     this.input.on('pointerdown',p=>this.ptr=p); this.input.on('pointerup',()=>this.ptr=null);
 
     if(this.scene.isActive('hud')) this.scene.get('hud').scene.restart(); else this.scene.launch('hud');
     $('log').innerHTML='';
-    this.say('Welcome to B035! You’re at the north-east entrance. Walk with WASD or the arrow keys, and press E to interact.');
+    this.say('Welcome to B035! You’re at the north-east entrance. Use WASD to move, E to interact, and Q to describe nearby objects. Arrow keys navigate the page.');
     this.time.delayedCall(4500,()=>{ if(this.s.step===0) this.enterStep(); });
     this.s.pendingFirst=true;
   }
@@ -442,7 +453,7 @@ class Lab extends Phaser.Scene{
     this.cameras.main.setZoom(this.zoomPick); }
   toggleMap(){ this.mini.setVisible(!this.mini.visible); }
 
-  say(text,kind){ this.lastMsg={text,kind,id:Math.random()}; domLog(text,kind==='alert'?'bad':kind); }
+  say(text,kind,details=[]){ this.lastMsg={text,kind,id:Math.random()}; domLog(text,kind==='alert'?'bad':kind,details); }
   get step(){ return STEPS[this.s.step]; }
   feet(){ return this.player.body.center; }
 
@@ -511,14 +522,16 @@ class Lab extends Phaser.Scene{
     this.say(st.text, st.urgent?'alert':null);
   }
   advance(msg){
-    if(msg) this.say(msg,'good'); beep(1320,.08,2,'triangle');
+    if(msg) this.say(msg,'good',[`Correct operation: ${this.step.text}`,`Result: ${msg}`]); beep(1320,.08,2,'triangle');
     if(this.step&&this.step.id==='evac'&&this.alarm) this.alarm.remove();
     this.s.step++; this.enterStep();
   }
   violate(key,msg){
     if(this.s.flags[key]) return; this.s.flags[key]=true;
+    const before=this.s.score;
     this.s.score=Math.max(0,this.s.score-10); this.s.violations.push(msg);
-    this.say('Violation: '+msg,'bad'); beep(200,.3); this.cameras.main.shake(180,.004);
+    this.say(`Violation: ${msg} (-10 points).`,'bad',[`Deduction: -10 points.`,`Score: ${before} -> ${this.s.score}.`]);
+    beep(200,.3); this.cameras.main.shake(180,.004);
   }
   nearObj(ids,d=20){ const f=this.feet(); return OBJ.find(o=>ids.includes(o.id)&&distToRect(f.x,f.y,o)<=d); }
   nearest(d=20){ const f=this.feet(); let best=null,bd=d; OBJ.forEach(o=>{ const k=distToRect(f.x,f.y,o); if(k<=bd){bd=k;best=o;} }); return best; }
@@ -604,8 +617,8 @@ class Lab extends Phaser.Scene{
     if(t){ this.marker.setPosition(t.x,t.y-6+Math.round(Math.sin(time/180)*3)); this.miniTgt.setPosition(t.x,t.y+20); }
     if(this.s.done) return;
 
-    let vx=(k.LEFT.isDown||k.A.isDown?-1:0)+(k.RIGHT.isDown||k.D.isDown?1:0);
-    let vy=(k.UP.isDown||k.W.isDown?-1:0)+(k.DOWN.isDown||k.S.isDown?1:0);
+    let vx=(k.A.isDown?-1:0)+(k.D.isDown?1:0);
+    let vy=(k.W.isDown?-1:0)+(k.S.isDown?1:0);
     if(!vx&&!vy&&this.ptr&&this.ptr.isDown){ const w=this.ptr.positionToCamera(this.cameras.main); const dx=w.x-f.x, dy=w.y-f.y; if(Math.hypot(dx,dy)>6){vx=dx;vy=dy;} }
     const len=Math.hypot(vx,vy), running=k.SHIFT.isDown&&len>0, sp=running?150:85;
     const v=this.s.ppe?'ppe':'civ';
@@ -755,6 +768,7 @@ function boot(){
   const game=new Phaser.Game({ type:Phaser.AUTO, parent:'game', backgroundColor:'#3d6b2a', pixelArt:true,
     physics:{default:'arcade',arcade:{debug:false}}, scale:{mode:Phaser.Scale.RESIZE,width:'100%',height:'100%'}, scene:[Lab,Hud] });
   const L=()=>game.scene.getScene('lab');
+  bindEventLogDownloads();
   $('btnAct').onclick=()=>L().act(); $('btnDesc').onclick=()=>L().describe(); $('btnMap').onclick=()=>L().toggleMap();
   $('btnRestart').onclick=()=>{ if('speechSynthesis' in window) speechSynthesis.cancel(); lastSpoken=''; L().scene.restart(); $('game').focus(); };
   $('game').focus();

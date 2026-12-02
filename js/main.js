@@ -4,7 +4,6 @@ function setPanelHidden(hidden){
   $('main').classList.toggle('panel-hidden', hidden);
   $('btnPanel').setAttribute('aria-expanded', String(!hidden));
   $('btnPanel').textContent = hidden ? 'Show side panel' : 'Hide side panel';
-  $('latestTask').hidden = !hidden;
   placeObjectPhoto();
   requestAnimationFrame(() => NET.game.scale.refresh());
 }

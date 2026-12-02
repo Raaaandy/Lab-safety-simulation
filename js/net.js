@@ -13,10 +13,10 @@ const send = m => { if(NET.on) NET.out.push(m); };
 // The one message path for game events. Logs locally (Latest bar, event log, screen reader,
 // read aloud) and sends the same text to the partner, who logs it the same way.
 // to = 0 for both players, or a player number to tell only that player.
-function say(msg, cls=null, to=0){
+function say(msg, cls=null, to=0, details=[]){
   const me = NET.on ? NET.role : 1;
-  if(to === 0 || to === me) log(msg, cls);
-  if(NET.on && to !== me) send({t:'log', msg, cls});
+  if(to === 0 || to === me) log(msg, cls, details);
+  if(NET.on && to !== me) send({t:'log', msg, cls, details});
 }
 
 async function post(path, body, ms=2000){
@@ -128,12 +128,12 @@ const NetMethods = {
 
   // Handle one message from the partner. Returns true if the scene is restarting.
   onNet(m){
-    if(m.t === 'log') log(m.msg, m.cls);
+    if(m.t === 'log') log(m.msg, m.cls, m.details || []);
     else if(m.t === 'fx'){ beep(220, .25); if(m.shake) this.cameras.main.shake(180, .004); }
     else if(m.t === 'act' && !this.guest) this.act(this.other, {x:m.x, y:m.y});
     else if(m.t === 'run' && !this.guest) this.violate(m.key, m.msg, this.other);
-    else if(m.t === 'quizok' && !this.guest) this.quizOk(this.other, m.qid);
-    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid, m.answer);
+    else if(m.t === 'quizok' && !this.guest) this.quizOk(this.other, m.qid, m.summary, m.details);
+    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid, m.answer, m.summary, m.details);
     else if(m.t === 'restart'){
       if('speechSynthesis' in window) speechSynthesis.cancel();
       lastSpoken = '';

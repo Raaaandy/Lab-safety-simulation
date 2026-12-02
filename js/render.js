@@ -8,7 +8,7 @@ const RenderMethods = {
   drawMap(){
     const g = this.mapG; g.clear();
     const fill   = {hood:'--hood', flam:'--flam', wash:'--wash', cab:'--cab', hot:'--flam', cold:'--cab', corr:'--hood',
-                    cubby:'--obj', bench:'--obj', equip:'--obj', table:'--obj'};
+                    computer:'--computer', cubby:'--obj', bench:'--obj', equip:'--obj', table:'--obj'};
     const stroke = {hood:'--yellow', flam:'--red', wash:'--green', cab:'--blue', hot:'--red', corr:'--yellow'};
     this.cameras.main.setBackgroundColor(css('--paper'));
 
@@ -19,7 +19,10 @@ const RenderMethods = {
 
     // utility boxes
     g.lineStyle(1.5, hex('--line'), .7);
-    UTILS.forEach(([x,y]) => g.strokeRect(x-11, y-8, 22, 16));
+    UTILS.forEach(([x,y,diameter]) => {
+      if(diameter) g.strokeCircle(x, y, diameter/2);
+      else g.strokeRect(x-11, y-8, 22, 16);
+    });
 
     // equipment
     OBJ.forEach(o => {
@@ -44,13 +47,20 @@ const RenderMethods = {
       .fillRect(x+size/3, y, size/3, size)
       .fillRect(x, y+size/3, size, size/3);
 
-    // labels (tall objects get vertical labels)
+    // Labels stay inside each object's rectangle with a 5px inset. Tall
+    // objects rotate the label, so their text box dimensions are swapped first.
     this.labels.forEach(t => t.destroy()); this.labels = [];
     const ink = css('--ink');
     OBJ.filter(o => o.label && o.mapVisible !== false).forEach(o => {
-      const vertical = o.h > o.w*1.5;
+      const vertical = o.h > o.w*1.5 || o.id === 'benchT';
+      const textW = Math.max(1, (vertical ? o.h : o.w) - 10);
+      const textH = Math.max(1, (vertical ? o.w : o.h) - 10);
+      // Keep two lines within the available height; use the largest practical
+      // type size while preserving a readable floor on unusually small items.
+      const fontSize = o.kind === 'cubby' ? 16 : Math.max(8, Math.min(16, Math.floor(textH / 2.3)));
       const t = this.add.text(o.x+o.w/2, o.y+o.h/2, o.label, {fontFamily:'Atkinson Hyperlegible, sans-serif',
-        fontSize: (o.w<30 || o.h<20) && !vertical ? '11px' : '14px', fontStyle:'bold', color:ink, align:'center'}).setOrigin(.5);
+        fontSize: `${fontSize}px`, fontStyle:'bold', color:ink, align:'center',
+        wordWrap:{width:textW, useAdvancedWrap:true}, maxLines:2, lineSpacing:0}).setOrigin(.5);
       if(vertical) t.setAngle(-90);
       this.labels.push(t);
     });
@@ -144,9 +154,9 @@ const RenderMethods = {
     if(!active){ $('sign').hidden = true; $('timer').hidden = true; if(lt) lt.textContent = ''; return; }
     $('sign').hidden = false;
     const text = Math.max(0, this.s.timer).toFixed(1) + ' s';
-    $('timer').hidden = false;
-    $('timer').textContent = text;
-    if(lt) lt.textContent = text;
+    sign.hidden = false;
+    timer.hidden = false;
+    timer.textContent = text;
   },
 
   showEndScreen(secs){

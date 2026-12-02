@@ -87,9 +87,10 @@ const QuizMethods = {
   },
 
   // Player pn finished a question (host / single player)
-  quizOk(pn, qid){
+  quizOk(pn, qid, summary=null, details=[]){
     const g = this.s.gate;
     if(!g) return;
+    if(summary) log(`${pname(pn)}: ${summary}`, 'good', details);
     g.pending[pn] = (g.pending[pn] || []).filter(id => id !== qid);
     if(this.players().every(n => !(g.pending[n] || []).length)) this.endGate();
     else this.refreshHUD();
@@ -97,12 +98,13 @@ const QuizMethods = {
 
   // Player pn answered wrong (host / single player). The health bar is SHARED: in two-player mode a wrong answer on ANY
   // question (joint or individual) costs both players. If health hits 0, the game is over for everyone (checkDeath).
-  quizWrong(pn, qid, answer){
+  quizWrong(pn, qid, answer, summary=null, details=[]){
     const q = QUIZ[qid], h = this.s.health;
     if(!q || !this.s.gate || this.s.dead) return;
     [1, 2].forEach(n => h[n] = Math.max(0, h[n] - QUIZ_PENALTY));
     this.recordMistake({type:'quiz', qid, pn, lost:QUIZ_PENALTY, both:this.team(), answer});   // report.js
-    if(this.team())
+    if(summary) log(`${pname(pn)}: ${summary}`, 'bad', details);
+    if(this.team() && !summary)
       say(`${pname(pn)} answered a question incorrectly. Both players lose ${QUIZ_PENALTY} health.`, 'bad', 3 - pn);
     this.refreshHUD();
     this.checkDeath();
@@ -255,9 +257,13 @@ const QuizMethods = {
           svg('rect',{x:0,y:0,width:W,height:H,fill:'#fff'});
           svg('rect',{x:TROUGH.x,y:TROUGH.y,width:TROUGH.w,height:TROUGH.h,fill:'var(--trough)'});
           for(let y=TROUGH.y;y<TROUGH.y+TROUGH.h;y+=7) svg('line',{x1:TROUGH.x,y1:y,x2:TROUGH.x+5,y2:y+7,stroke:'var(--line)','stroke-width':1,opacity:.55});
-          const objectFill={hood:'var(--hood)',flam:'var(--flam)',wash:'var(--wash)',cab:'var(--cab)',hot:'var(--flam)',cold:'var(--cab)',corr:'var(--hood)',cubby:'var(--obj)',bench:'var(--obj)',equip:'var(--obj)',table:'var(--obj)'};
+          const objectFill={hood:'var(--hood)',flam:'var(--flam)',wash:'var(--wash)',cab:'var(--cab)',hot:'var(--flam)',cold:'var(--cab)',corr:'var(--hood)',computer:'var(--computer)',cubby:'var(--obj)',bench:'var(--obj)',equip:'var(--obj)',table:'var(--obj)'};
           const objectStroke={hood:'var(--yellow)',flam:'var(--red)',wash:'var(--green)',cab:'var(--blue)',hot:'var(--red)',corr:'var(--yellow)'};
-          UTILS.forEach(([x,y])=>svg('rect',{x:x-11,y:y-8,width:22,height:16,fill:'none',stroke:'var(--line)','stroke-width':1.5,opacity:.7}));
+          UTILS.forEach(([x,y,diameter])=>{
+            const style={fill:'none',stroke:'var(--line)','stroke-width':1.5,opacity:.7};
+            if(diameter) svg('circle',{cx:x,cy:y,r:diameter/2,...style});
+            else svg('rect',{x:x-11,y:y-8,width:22,height:16,...style});
+          });
           WALLS.forEach(([x,y,w,h])=>svg('rect',{x,y,width:w,height:h,fill:'#30343b'}));
           OBJ.filter(o=>o.mapVisible!==false).forEach(o=>{
             svg('rect',{x:o.x,y:o.y,width:o.w,height:o.h,fill:objectFill[o.kind]||'var(--obj)',stroke:objectStroke[o.kind]||'var(--line)','stroke-width':objectStroke[o.kind]?3:1.5});
@@ -327,7 +333,7 @@ const QuizMethods = {
         }
         form.append(field);
       }
-      const feedback = mk('p', {id:'quizFeedback', className:'quiz-feedback', hidden:true});
+      const feedback = mk('p', {id:'quizFeedback', className:'quiz-feedback quiz-feedback-empty'});
       feedback.setAttribute('role', 'alert');
       const submit = mk('button', {type:'submit', id:'quizSubmit', textContent: q.kind === 'info' ? 'Continue' : 'Submit answer'});
       form.append(feedback, submit);
@@ -372,7 +378,7 @@ const QuizMethods = {
     const q = QUIZ[st.qid], form = $('quizForm');
     if(st.solved) return this.quizContinue();
 
-    let ok, answer, mapSvg, mapPng;
+    let ok, answer, mapSvg, mapPng, picked=[];
     if(q.kind === 'accessibility-map'){
       const dots=st.mapDots, notes=[...form.querySelectorAll('textarea[name="accessibilityNote"]')].map(x=>x.value.trim());
       if(dots.some(p=>!p)) return this.quizNote('Place both dots on the map before submitting.', 'warn');
@@ -393,11 +399,31 @@ const QuizMethods = {
       if(!v) return this.quizNote('Please type an answer before submitting.', 'warn');
       ok = q.accept ? q.accept.test(v) : true;
     } else {
-      const picked = [...form.querySelectorAll('input[name="ans"]:checked')].map(i => +i.value).sort((a, b) => a - b);
+      picked = [...form.querySelectorAll('input[name="ans"]:checked')].map(i => +i.value).sort((a, b) => a - b);
       answer = picked;
       if(!picked.length) return this.quizNote(q.kind === 'multi' ? 'Select at least one answer.' : 'Select one answer.', 'warn');
       const want = [].concat(q.correct).sort((a, b) => a - b);
       ok = picked.length === want.length && picked.every((v, i) => v === want[i]);
+    }
+
+    const title = typeof q.title === 'function' ? q.title(this.me, this.team()) : q.title;
+    const details = [`Question: ${title}`, q.prompt && `Prompt: ${q.prompt}`].filter(Boolean);
+    if(q.kind === 'text'){
+      details.push(`Response: ${answer}`);
+      details.push(q.accept ? `Answer check: ${ok ? 'accepted' : 'not accepted'}.`
+                            : 'Answer check: recorded; no automatic answer key is configured.');
+    }else if(q.kind === 'accessibility-map'){
+      details.push(`Response: ${answer}`);
+    }else if(q.options){
+      const correct = [].concat(q.correct);
+      q.options.forEach((option, index) => {
+        const selected = picked.includes(index), isCorrect = correct.includes(index);
+        const status = selected
+          ? (isCorrect ? 'selected; correct answer' : 'selected; incorrect option')
+          : (isCorrect ? 'not selected; correct answer missed' : 'not selected; incorrect option');
+        details.push(`Option ${index + 1} (${status}): ${option}`);
+      });
+      details.push(`Answer key: ${correct.map(index => `${index + 1}. ${q.options[index]}`).join('; ')}`);
     }
 
     if(ok){
@@ -412,19 +438,31 @@ const QuizMethods = {
       const msg = q.kind === 'accessibility-map' ? 'Thanks for documenting the two accessibility barriers.'
                 : q.accept || q.kind !== 'text' ? 'Correct.' : 'Thanks for your reflection.';
       this.quizNote(msg, 'good');
-      if((q.kind !== 'text' && q.kind !== 'accessibility-map') || q.accept) log('Correct.', 'good');
+      details.push(`Result: ${msg}`);
+      st.reportSummary = msg;
+      st.reportDetails = details;
+      if((q.kind !== 'text' && q.kind !== 'accessibility-map') || q.accept) log(msg, 'good', details);
       $('quizSubmit').focus();
       return;
     }
 
     // Wrong: lose health (the host applies it) and try again
     const both = this.team();   // the health bar is shared, so in two-player mode every wrong answer costs both players
-    if(this.guest) send({t:'quizwrong', qid:st.qid, answer}); else this.quizWrong(this.me, st.qid, answer);
+    const affectedPlayers = both ? [1, 2] : [this.me];
+    const healthBefore = Object.fromEntries(affectedPlayers.map(pn => [pn, this.s.health[pn]]));
+    details.push(`Deduction: -${QUIZ_PENALTY} health${both ? ' for both players' : ''}.`);
+    affectedPlayers.forEach(pn => details.push(
+      `${both ? pname(pn) : 'Health'}: ${healthBefore[pn]} -> ${Math.max(0, healthBefore[pn] - QUIZ_PENALTY)}.`
+    ));
+    details.push('Result: incorrect; review the answer and try again.');
+    const summary = `Incorrect. ${both ? 'Both players lose' : 'You lose'} ${QUIZ_PENALTY} health.`;
+    if(this.guest) send({t:'quizwrong', qid:st.qid, answer, summary, details});
+    else this.quizWrong(this.me, st.qid, answer);
     // Playing alone or hosting, the new health is known right away; a guest sees it once the host's snapshot arrives
     const now = this.guest ? '' : ` Your health is now ${this.s.health[this.me]}.`;
-    const msg = `Incorrect. ${both ? 'Both players lose' : 'You lose'} ${QUIZ_PENALTY} health.${now} Review your answer and try again.`;
+    const msg = `${summary}${now} Review your answer and try again.`;
     this.quizNote(msg, 'bad');
-    log(msg, 'bad');
+    log(msg, 'bad', details);
     beep(220, .25);
     this.cameras.main.shake(180, .004);
     this.updateQuizHealth();
@@ -436,6 +474,7 @@ const QuizMethods = {
     if(!st) return;
     this.quizState = null;
     this.quizDone.add(st.qid);          // so a snapshot from before the host heard about it doesn't reopen it
-    if(this.guest) send({t:'quizok', qid:st.qid}); else this.quizOk(this.me, st.qid);
+    if(this.guest) send({t:'quizok', qid:st.qid, summary:st.reportSummary, details:st.reportDetails});
+    else this.quizOk(this.me, st.qid);
   },
 };

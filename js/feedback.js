@@ -49,11 +49,22 @@ function appendEventMessage(container, msg, cls){
   container.append(document.createTextNode(msg));
 }
 
-function log(msg, cls){
-  eventHistory.push({time:Date.now(), msg, cls});
+function log(msg, cls, details=[]){
+  eventHistory.push({time:Date.now(), msg, cls, details});
   const li = document.createElement('li');
   if(cls) li.classList.add(cls);
   appendEventMessage(li, msg, cls);
+  li.dataset.exportText = JSON.stringify([msg, ...details]);
+  if(details.length){
+    const list = document.createElement('ul');
+    list.className = 'event-details';
+    details.forEach(detail => {
+      const item = document.createElement('li');
+      item.textContent = detail;
+      list.append(item);
+    });
+    li.append(list);
+  }
   $('log').prepend(li);
   showLatest(msg, cls);
   announce(msg);
@@ -67,7 +78,7 @@ function showLatest(msg, cls){
   bar.classList.remove('good', 'bad', 'urgent', 'flash');
   if(cls) bar.classList.add(cls);
   appendEventMessage(message, msg, cls);
-  void bar.offsetWidth;          // restart the highlight animation
+  void bar.offsetWidth;
   bar.classList.add('flash');
 }
 
