@@ -42,7 +42,7 @@ The scenario is the NaOH spill from the Google Form: Maya spills concentrated so
 | Step | With two players |
 |---|---|
 | 1. PPE | **Both** players must gear up at the cubbies before the drill continues. |
-| 2–3. NaOH | Either player collects the NaOH from the corrosives cabinet (west of the flammables cabinet); only the player carrying it can hand it to Maya, who spills it. |
+| 2–3. NaOH | Either player collects the NaOH from the corrosives cabinet (next to the fume hoods); only the player carrying it can hand it to Maya, who spills it. |
 | 4. Spill response, Player 1 | Go to Aditi (just west of the spill) and press E; she walks to the eye wash + safety shower. Get there within 10 seconds, then she rinses (15 seconds here; 15 minutes in real life). After that, find the spill kit and bring it to Player 2 (stand together and press E to pass it). |
 | 4. Spill response, Player 2 | At the same time: secure the area (stand near the spill, press E), then, once you have the kit, check the SDS at the lab computer by the west wall and clean up the spill. If Player 1 is still busy with Aditi, Player 2 may fetch the kit. If a player tries the other's job they are told whose it is. |
 | 5. Report | **Both** players go to the lab computer: Player 1 files the OARS report, Player 2 calls EH&S. |

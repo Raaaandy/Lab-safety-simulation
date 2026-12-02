@@ -20,15 +20,15 @@ const EXITS = [
 // alt: alt text
 // note: what is shown on the screen
 const OBJ = [
-  {id:'hood',label:'Fume Hoods',x:155,y:26,w:198,h:52,kind:'hood', alt:'Empty white fume hood with the window partly open.', pic:'assets/fume_hood.jpeg', overlayPic:'assets/naoh.jpeg', overlayAlt:'NaOH bottle with chemical information on the bottle stored in the base cabinet under the fume hood', note:'Work with volatile or toxic chemicals here, sash lowered to the marked height. The base cabinet under the fume hood stores NaOH.'},
+  {id:'hood',label:'Fume Hoods',x:155,y:26,w:198,h:52,kind:'hood', alt:'Empty white fume hood with the window partly open.', pic:'assets/fume_hood.jpeg', note:'Work with volatile or toxic chemicals here, sash lowered to the marked height.'},
   {id:'pdpump',label:'PD Pump',x:416,y:26,w:90,h:46,kind:'equip',note:'Positive displacement pump. Never run against a closed outlet valve.'},
   {id:'benchT',label:'Bench',x:520,y:26,w:75,h:52,kind:'bench',note:'Open bench. No volatile solvent dispensing here.'},
   {id:'cubbyA',label:'Cubbies',x:650,y:26,w:60,h:18,kind:'cubby', alt:'Diagram of common lab PPE: goggles, face shield, medical cap, surgical and N95 masks, shoes and leg cover, alcohol gel and spray, disposable gloves.', pic:'assets/ppe.jpeg', note:'Store bags here and put on goggles, lab coat and gloves.'},
   {id:'cubbyB',label:'Cubbies',x:722,y:40,w:18,h:58,kind:'cubby', alt:'Diagram of common lab PPE: goggles, face shield, medical cap, surgical and N95 masks, shoes and leg cover, alcohol gel and spray, disposable gloves.', pic:'assets/ppe.jpeg', note:'Store bags here and put on goggles, lab coat and gloves.'},
   {id:'flamTop',label:'',x:185,y:145,w:92,h:20,kind:'equip',note:'Storage shelf.'},
   {id:'flam',label:'Flammables',x:185,y:182,w:42,h:85,kind:'flam', note:'Flammables cabinet. Keep doors closed; return containers right after use.'},
-  // NEW: a separate corrosives cabinet in the open floor just west of the flammables cabinet (bases such as NaOH are kept here)
-  {id:'corr',label:'Corrosives',x:140,y:182,w:42,h:85,kind:'corr', alt:'Bottle of NaOH with chemical information on the bottle.', pic:'assets/naoh.jpeg', note:'Corrosives cabinet. Bases such as sodium hydroxide (NaOH) are stored here, away from the flammables. Keep doors closed; return containers right after use.'},
+  // A separate corrosives cabinet right next to the fume hoods, where the lab keeps bases such as NaOH (open floor, so nothing else moved)
+  {id:'corr',label:'Corrosives',x:155,y:82,w:90,h:40,kind:'corr', alt:'Bottle of NaOH with chemical information on the bottle.', pic:'assets/naoh.jpeg', note:'Corrosives cabinet, next to the fume hoods. Bases such as sodium hydroxide (NaOH) are stored here, away from the flammables. Keep doors closed; return containers right after use.'},
   {id:'freezer',label:'-80° Freezer',x:237,y:168,w:42,h:98,kind:'cold',note:'Ultra-low freezer. Wear cryo gloves; frostbite risk on contact.'},
   {id:'flamBot',label:'',x:185,y:270,w:92,h:20,kind:'equip',note:'Storage shelf.'},
   {id:'fluid',label:'Fluid Friction',x:402,y:232,w:25,h:124,kind:'equip',note:'Fluid friction rig. Check fittings for leaks before running.'},
@@ -65,7 +65,7 @@ const OBJ = [
 
 const UTILS = [[502,266],[686,268],[313,512],[526,512],[680,510],[83,510],[89,822],[515,818],[309,1059]];
 const FIRST_AID = {x:940,y:40,size:32,box:44};
-const KIT_MARKER = {label:'kit',x:411,y:445,w:26,h:54};
+const KIT_MARKER = {label:'Spill Kit',x:411,y:430,w:30,h:84};
 const TROUGH = {label:'Drain Trough',x:428,y:46,w:20,h:1052};
 // const SPILL = {x:290,y:478,r:24};
 const SPILL = {x:290,y:478,r:24, label:'NaOH spill', pic:'assets/chemical_spill.jpeg',
@@ -80,6 +80,7 @@ const ADITI_SHOWER = {x:665, y:830};  // where Aditi stands to rinse: beside the
 const ADITI_WALK_SECS = 8;            // Aditi walks to the shower in this many seconds (the player has SHOWER_SECS)
 const SHOWER_SECS = 10;               // seconds to get to the safety shower with Aditi before it counts as a violation
 const RINSE_SECS = 15;                // the rinse. Really 15 minutes; sped up so it fits in a drill
+const NPC_EVAC_SPEED = 100;           // pixels per second: how fast Maya and Aditi walk to the nearest exit when the fire alarm sounds
 
 // The drill, in order. Each step needs:
 //   id       a short name, used in drill.js (act) and rules.js
@@ -92,8 +93,8 @@ const RINSE_SECS = 15;                // the rinse. Really 15 minutes; sped up s
 const STEPS = [
   {id:'ppe',   text:'Put on your PPE at the cubbies by the entrance.',
                teamText:'Both players: put on your PPE at the cubbies by the entrance.', target:['cubbyA','cubbyB']},
-  {id:'get',   text:'Collect the bottle of NaOH from the corrosives cabinet, just west of the flammables cabinet.',
-               teamText:'One of you: collect the bottle of NaOH from the corrosives cabinet, just west of the flammables cabinet.', target:['corr']},
+  {id:'get',   text:'Collect the bottle of NaOH from the corrosives cabinet, next to the fume hoods.',
+               teamText:'One of you: collect the bottle of NaOH from the corrosives cabinet, next to the fume hoods.', target:['corr']},
   {id:'give',  text:'Take the NaOH to Maya, who is working beside the centrifugal pump in the middle of the room.',
                teamText:'The player carrying the NaOH: take it to Maya, who is working beside the centrifugal pump in the middle of the room.', target:['maya']},
   // The spill response. One step with two tracks that can run at the same time (stages and wording: RESPOND below, logic: drill.js):
@@ -104,8 +105,8 @@ const STEPS = [
                target:['aditi','eyewash','spillkit','spill'], urgent:true},
   {id:'report', text:'Report the spill: use the lab computer and phone on the table by the west wall to call EH&S and file the OARS report.',
                teamText:'Both players go to the lab computer and phone on the table by the west wall. Player 1: file the OARS report. Player 2: call EH&S.', target:['tableW']},
-  {id:'evac',  text:'Fire alarm. Leave by the nearest exit, don’t stop for belongings.',
-               teamText:'Fire alarm. Both of you leave by the nearest exit; don’t stop for belongings.', target:['exit'], urgent:true, timer:25},
+  {id:'evac',  text:'Fire alarm. Leave by the nearest exit, don’t stop for belongings. Maya and Aditi are heading out too.',
+               teamText:'Fire alarm. Both of you leave by the nearest exit; don’t stop for belongings. Maya and Aditi are heading out too.', target:['exit'], urgent:true, timer:25},
 ];
 
 // Where the player starts: by the cubbies at the entrance (original orientation)

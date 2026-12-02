@@ -85,8 +85,8 @@ const OBJ = [
   {id:'cubbyB',label:'Cubbies',x:722,y:40,w:18,h:58,kind:'cubby',note:'Store bags here and put on goggles, lab coat and gloves.'},
   {id:'flamTop',label:'Shelf',x:185,y:145,w:92,h:20,kind:'shelf',note:'Storage shelf.'},
   {id:'flam',label:'Flammables Cabinet',x:185,y:182,w:42,h:85,kind:'flam',note:'Flammables cabinet. Keep doors closed; return containers right after use.'},
-  // NEW: a separate corrosives cabinet in the open floor just west of the flammables cabinet (bases such as NaOH are kept here)
-  {id:'corr',label:'Corrosives Cabinet',x:140,y:182,w:42,h:85,kind:'corr',note:'Corrosives cabinet. Bases such as sodium hydroxide (NaOH) are stored here, away from the flammables. Keep doors closed; return containers right after use.'},
+  // A separate corrosives cabinet right next to the fume hoods, where the lab keeps bases such as NaOH (open floor, so nothing else moved)
+  {id:'corr',label:'Corrosives Cabinet',x:155,y:82,w:90,h:40,kind:'corr',note:'Corrosives cabinet, next to the fume hoods. Bases such as sodium hydroxide (NaOH) are stored here, away from the flammables. Keep doors closed; return containers right after use.'},
   {id:'freezer',label:'-80° Freezer',x:237,y:168,w:42,h:98,kind:'cold',note:'Ultra-low freezer. Wear cryo gloves; frostbite risk on contact.'},
   {id:'flamBot',label:'Shelf',x:185,y:270,w:92,h:20,kind:'shelf',note:'Storage shelf.'},
   {id:'fluid',label:'Fluid Friction',x:402,y:232,w:25,h:124,kind:'equip',note:'Fluid friction rig. Check fittings for leaks before running.'},
@@ -120,7 +120,7 @@ const OBJ = [
   {id:'colE2',label:'Column',x:715,y:688,w:25,h:35,kind:'col',note:'Structural column.'},
   {id:'tableE',label:'Table',x:580,y:846,w:98,h:40,kind:'table',note:'Work table.'},
 ];
-const KIT_MARKER = {label:'kit',x:348,y:375,w:54,h:26};
+const KIT_MARKER = {label:'Spill Kit',x:341,y:373,w:68,h:30};
 const UTILS = [[502,266],[686,268],[313,512],[526,512],[680,510],[83,510],[89,822],[515,818]];
 const TROUGH = {label:'Drain Trough',x:428,y:46,w:20,h:1052};
 const SPILL = {x:290,y:478,r:24};
@@ -132,6 +132,7 @@ const MAYA = {x:296, y:528};          // Maya stands just south of the spill spo
 const ADITI_HOME = {x:240, y:483};    // Aditi starts west of the spill spot, in the gap between the left benches
 const ADITI_SHOWER = {x:665, y:830};  // where Aditi stands to rinse: beside the existing eye wash + safety shower
 const ADITI_WALK_SECS = 8, SHOWER_SECS = 10, RINSE_SECS = 15;   // the rinse is really 15 minutes; sped up for the drill
+const NPC_EVAC_SPEED = 90;            // how fast Maya and Aditi walk out to the assembly point when the fire alarm sounds
 const ADITI_SPEED = Math.hypot(ADITI_SHOWER.x-ADITI_HOME.x, ADITI_SHOWER.y-ADITI_HOME.y) / ADITI_WALK_SECS;
 // Instructions for the spill response. Track A (Aditi): aditi, shower, rinse. Track B (spill): secure, kit, sds, clean.
 const RESPOND = {
@@ -150,12 +151,12 @@ const START = {x:625,y:72};
 
 const STEPS = [
   {id:'ppe',   text:'Put on your PPE at the cubbies by the entrance.', target:['cubbyA','cubbyB']},
-  {id:'get',   text:'Collect the bottle of NaOH from the corrosives cabinet, just west of the flammables cabinet.', target:['corr']},
+  {id:'get',   text:'Collect the bottle of NaOH from the corrosives cabinet, next to the fume hoods.', target:['corr']},
   {id:'give',  text:'Take the NaOH to Maya, who is working beside the centrifugal pump in the middle of the room.', target:['maya']},
   // The spill response is one step with two tracks (see goal() and act() below). You do Aditi's track first, then the spill track.
   {id:'respond', text:'NaOH spill! Maya spilled concentrated sodium hydroxide and some splashed onto Aditi’s forearm and sleeve.', target:['aditi','eyewash','spillkit','spill'], urgent:true},
   {id:'report', text:'Report the spill: use the lab computer and phone on the table by the west wall to call EH&S and file the OARS report.', target:['tableW']},
-  {id:'evac',  text:'Fire alarm! Leave the building and walk to the assembly point outside.', target:['assembly'], urgent:true, timer:35},
+  {id:'evac',  text:'Fire alarm! Leave the building and walk to the assembly point outside. Maya and Aditi are heading out too.', target:['assembly'], urgent:true, timer:35},
 ];
 const FONT = '"Pixelify Sans", ui-rounded, sans-serif';
 
@@ -338,7 +339,7 @@ class Lab extends Phaser.Scene{
     this.makeTextures();
     this.player=null; this.lastMsg=null; this.result=null;
     this.s={step:0,ppe:false,carry:false,kit:false,spill:false,score:100,flags:{},violations:[],timer:null,t0:this.time.now,runT:0,done:false,dir:'d',
-            A:0,B:0,aditi:{x:ADITI_HOME.x,y:ADITI_HOME.y},timerFor:null};
+            A:0,B:0,aditi:{x:ADITI_HOME.x,y:ADITI_HOME.y},maya:{x:MAYA.x,y:MAYA.y},timerFor:null};
     const cam=this.cameras.main; cam.setBounds(WB.x,WB.y,WB.w,WB.h); cam.setRoundPixels(true);
 
     // ground
@@ -453,7 +454,7 @@ class Lab extends Phaser.Scene{
     const g=this.goal(); if(!g) return 'Everything here is handled.';
     return RESPOND[g]+(!['aditi','shower','rinse'].includes(g)&&this.s.A===2?' Aditi is still rinsing.':'');
   }
-  npcList(){ return [{label:'Maya',x:MAYA.x,y:MAYA.y,w:0,h:0},{label:'Aditi',x:this.s.aditi.x,y:this.s.aditi.y,w:0,h:0}]; }
+  npcList(){ return [{label:'Maya',x:this.s.maya.x,y:this.s.maya.y,w:0,h:0},{label:'Aditi',x:this.s.aditi.x,y:this.s.aditi.y,w:0,h:0}]; }
   nearNpc(label,d=28){ const f=this.feet(); return this.npcList().find(n=>(!label||n.label===label)&&Math.hypot(f.x-n.x,f.y-n.y)<=d); }
   farFromSpill(){ const f=this.feet(); return Math.hypot(f.x-SPILL.x,f.y-SPILL.y)>=SPILL.r+10; }
   npcNote(n){
@@ -464,9 +465,25 @@ class Lab extends Phaser.Scene{
       :s.A===1?'Aditi: Let’s get to the safety shower.':s.A===2?'Aditi: The water is helping. I’ll keep rinsing.':'Aditi: Thank you. I’ll get checked out.';
   }
   updateNpcs(){
-    const ad=this.s.aditi;
-    this.npcMaya.sp.setPosition(MAYA.x,MAYA.y-10).setDepth(100+MAYA.y+3); this.npcMaya.tg.setPosition(MAYA.x,MAYA.y-28).setDepth(5000);
+    const ad=this.s.aditi, my=this.s.maya;
+    this.npcMaya.sp.setPosition(my.x,my.y-10).setDepth(100+my.y+3); this.npcMaya.tg.setPosition(my.x,my.y-28).setDepth(5000);
     this.npcAditi.sp.setPosition(ad.x,ad.y-10).setDepth(100+ad.y+3); this.npcAditi.tg.setPosition(ad.x,ad.y-28).setDepth(5000);
+  }
+  // Fire alarm: Maya and Aditi walk to the nearest door, out of it, and on to the assembly point by themselves
+  startNpcEvac(){
+    const doors=DOORS.map(([x,y,w,h])=>({x:x+w/2,y:y+h/2,horiz:w>h}));
+    [[this.s.aditi,-18],[this.s.maya,18]].forEach(([n,off])=>{
+      const d=doors.slice().sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y))[0];
+      const out=d.horiz?{x:d.x,y:d.y+(d.y<500?-45:45)}:{x:d.x+45,y:d.y};
+      n.path=[{x:d.x,y:d.y},out,{x:ASSEMBLY.x+off,y:ASSEMBLY.y+14}];
+    });
+  }
+  walkNpcs(dt){
+    [this.s.aditi,this.s.maya].forEach(n=>{
+      if(!n.path||!n.path.length) return;
+      const p=n.path[0], dx=p.x-n.x, dy=p.y-n.y, d=Math.hypot(dx,dy);
+      if(d>3){ const k=Math.min(d,NPC_EVAC_SPEED*dt); n.x+=dx/d*k; n.y+=dy/d*k; } else n.path.shift();
+    });
   }
   // A stage of the response is done: say so, and either carry on with the next stage or, when both tracks are done, the next step
   trackDone(msg){
@@ -489,7 +506,7 @@ class Lab extends Phaser.Scene{
       this.s.spill=true; this.spill.setVisible(true); beep(660,.12,2); this.cameras.main.shake(200,.003);
       this.say(RESPOND.intro,'alert'); this.syncSub(true); return;
     }
-    if(st.id==='evac'){ this.alarm=this.time.addEvent({delay:900,loop:true,callback:()=>beep(990,.3,1,'sawtooth')}); }
+    if(st.id==='evac'){ this.alarm=this.time.addEvent({delay:900,loop:true,callback:()=>beep(990,.3,1,'sawtooth')}); this.startNpcEvac(); }
     this.s.timer=st.timer||null; this.s.timerFor=null; this.s.timerFailed=false; this.s.warned=false;
     this.say(st.text, st.urgent?'alert':null);
   }
@@ -556,7 +573,7 @@ class Lab extends Phaser.Scene{
   }
   targetPoint(){
     const st=this.step; if(!st||this.s.done) return null; const f=this.feet();
-    if(st.target[0]==='maya') return {x:MAYA.x,y:MAYA.y-22};
+    if(st.target[0]==='maya') return {x:this.s.maya.x,y:this.s.maya.y-22};
     if(st.id==='respond'){
       const g=this.goal(), ad=this.s.aditi;
       if(g==='aditi') return {x:ad.x,y:ad.y-22};
@@ -580,6 +597,7 @@ class Lab extends Phaser.Scene{
   update(time,delta){
     const p=this.player, k=this.keys, dt=delta/1000, f=this.feet();
     this.miniDot.setPosition(f.x,f.y);
+    this.walkNpcs(dt);     // during the fire alarm Maya and Aditi walk out by themselves (keeps going after the drill ends)
     this.updateNpcs();
     const t=this.targetPoint();
     this.marker.setVisible(!!t); this.miniTgt.setVisible(!!t);

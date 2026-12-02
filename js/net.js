@@ -99,7 +99,7 @@ const NetMethods = {
   snapshot(){
     const s = this.s;
     return {run:s.run, step:s.step, health:s.health, gate:s.gate, dead:s.dead, spill:s.spill, timer:s.timer, timerFailed:s.timerFailed,
-            warned:s.warned, done:s.done, A:s.A, B:s.B, aditi:s.aditi, started:s.started, introSaid:s.introSaid, timerFor:s.timerFor,
+            warned:s.warned, done:s.done, A:s.A, B:s.B, aditi:s.aditi, maya:s.maya, started:s.started, introSaid:s.introSaid, timerFor:s.timerFor,
             gateTimer:s.gateTimer, secs:s.secs, flags:s.flags, violations:s.violations, mistakes:s.mistakes,
             elapsed:(this.time.now - s.t0) / 1000, ps:this.ps};
   },

@@ -53,7 +53,7 @@ At the start, a short tutorial introduces these controls. Object photos appear a
 Follow the task card on the right. The scenario matches the ChemE Lab Simulation Google Form: **Maya accidentally spills concentrated sodium hydroxide (NaOH), and some splashes onto Aditi's forearm and sleeve.** Maya and Aditi are the purple and green circles on the map. The safety questions come right *before* the action they are about. There are 6 steps:
 
 1. Put on PPE at the cubbies by the entrance.
-2. Collect a bottle of NaOH from the **corrosives cabinet**, just west of the flammables cabinet.
+2. Collect a bottle of NaOH from the **corrosives cabinet**, next to the fume hoods.
 3. Take it to Maya, beside the centrifugal pump. She drops it and the NaOH spills.
 4. **Spill response.** Two tracks:
    - **Aditi's track:** go to Aditi (just west of the spill) and press E; she walks to the eye wash + safety shower on her own. Get there within 10 seconds, then she rinses for 15 seconds (in real life, 15 minutes).
@@ -61,7 +61,7 @@ Follow the task card on the right. The scenario matches the ChemE Lab Simulation
 
    Playing alone, you do Aditi's track first; the spill track unlocks once she is rinsing, so you can work while she rinses. Two players do both tracks at the same time: Player 1 helps Aditi, then finds the spill kit and passes it to Player 2 (Player 2 may fetch it if Player 1 is still busy with Aditi); Player 2 secures the area, checks the SDS and cleans up.
 5. Report the spill at the lab computer and phone (call EH&S and file the OARS report).
-6. Fire alarm: leave through the nearest exit within 25 seconds.
+6. Fire alarm: leave through the nearest exit within 25 seconds. Maya and Aditi also walk to their nearest exit by themselves and disappear once they are out.
 
 A ring on the map marks your current target: green for normal tasks, red for urgent ones. Press E next to Maya or Aditi to hear what they say.
 

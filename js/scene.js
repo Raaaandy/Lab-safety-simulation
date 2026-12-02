@@ -30,7 +30,7 @@ class Lab extends Phaser.Scene{
     // health: the team's shared health, kept in both entries so either player number reads the same value
     // (violations cost 10, wrong quiz answers cost 5, and both players always lose it together). gate: the open question gate, or null.
     this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, dead:null,
-              A:0, B:0, started:false, introSaid:false, aditi:{x:ADITI_HOME.x, y:ADITI_HOME.y},
+              A:0, B:0, started:false, introSaid:false, aditi:{x:ADITI_HOME.x, y:ADITI_HOME.y}, maya:{x:MAYA.x, y:MAYA.y},
               timerFor:null, gateTimer:null, gateQ:[], mistakes:[],   // mistakes: every rule broken / wrong answer, for the report (report.js)
               flags:{}, violations:[], timer:null, t0:this.time.now, runT:0, done:false};
     const fresh = () => ({ppe:false, carry:false, kit:false, rep:false, out:false});
@@ -123,6 +123,7 @@ class Lab extends Phaser.Scene{
     if(this.updateNet()) return;    // net.js: partner, messages, host snapshot (does nothing in single-player)
     this.pTag.setPosition(this.player.x, this.player.y - DOT_R - 12);
     this.updateNpcs();              // scene.js: Maya and Aditi
+    if(!this.guest) this.walkNpcs(delta / 1000);   // drill.js: during the fire alarm they walk to the nearest exit
     this.syncQuiz();                // quiz.js: open / close the question dialog for the current gate
     if(this.s.dead){ this.player.body.setVelocity(0); return; }   // health reached 0: frozen until Restart
     if(this.s.done) return;
@@ -145,13 +146,14 @@ class Lab extends Phaser.Scene{
     this.drawTargetRing(time);      // render.js
   }
 
-  // Draw Maya and Aditi where the drill says they are (Aditi's position is shared with the guest in two-player mode)
+  // Draw Maya and Aditi where the drill says they are (their positions are shared with the guest in two-player mode).
+  // Once a character has walked out through an exit during the fire alarm, they disappear.
   updateNpcs(){
-    const a = this.s.aditi;
-    this.npcMaya.body.setPosition(MAYA.x, MAYA.y);
-    this.npcMaya.tag.setPosition(MAYA.x, MAYA.y - DOT_R - 4);
-    this.npcAditi.body.setPosition(a.x, a.y);
-    this.npcAditi.tag.setPosition(a.x, a.y - DOT_R - 4);
+    const a = this.s.aditi, m = this.s.maya;
+    this.npcMaya.body.setPosition(m.x, m.y).setVisible(!m.out);
+    this.npcMaya.tag.setPosition(m.x, m.y - DOT_R - 4).setVisible(!m.out);
+    this.npcAditi.body.setPosition(a.x, a.y).setVisible(!a.out);
+    this.npcAditi.tag.setPosition(a.x, a.y - DOT_R - 4).setVisible(!a.out);
   }
 
   // Keyboard or touch movement. Returns true while the player is running.

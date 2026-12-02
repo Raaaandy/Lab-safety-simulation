@@ -232,10 +232,11 @@ const QuizMethods = {
         if(q.kind === 'text'){
           const input = mk(q.long ? 'textarea' : 'input', {id:'quizText', name:'ans', className:'quiz-input', autocomplete:'off'});
           if(q.long) input.rows = 5; else input.type = 'text';
-          field = mk('div', {}, mk('label', {htmlFor:'quizText', className:'quiz-prompt', textContent:q.prompt}), link, input);
+          field = mk('div', {}, mk('label', {htmlFor:'quizText', className:'quiz-prompt'},
+                                   q.lead && mk('strong', {textContent:q.lead + ' '}), q.prompt), link, input);
           focusEl = input;
           if(q.preface) input.setAttribute('aria-describedby', 'quizPreface');
-          spoken = [val(q.title), q.preface && val(q.preface), q.prompt].filter(Boolean).join('. ');
+          spoken = [val(q.title), q.preface && val(q.preface), (q.lead ? q.lead + ' ' : '') + q.prompt].filter(Boolean).join('. ');
         } else {
           const multi = q.kind === 'multi';
           field = mk('fieldset', {className:'quiz-fieldset'},

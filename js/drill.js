@@ -58,11 +58,36 @@ const DrillMethods = {
                 : 'Aditi: Thank you. I\u2019ll get checked out.';
     const maya = pre ? 'Maya: I need the NaOH for our experiment. Could you bring me a bottle?'
                : 'Maya: I\u2019m so sorry, I spilled the NaOH! Is Aditi okay?';
-    return [{label:'Aditi', x:s.aditi.x, y:s.aditi.y, note:aditi}, {label:'Maya', x:MAYA.x, y:MAYA.y, note:maya}];
+    return [{label:'Aditi', x:s.aditi.x, y:s.aditi.y, note:aditi, out:!!s.aditi.out}, {label:'Maya', x:s.maya.x, y:s.maya.y, note:maya, out:!!s.maya.out}].filter(n => !n.out);
   },
   nearNpc(pos, d=38){ return pos ? this.npcs().find(n => Math.hypot(pos.x - n.x, pos.y - n.y) <= d) : undefined; },
   nearAditi(pos, d=38){ return !!pos && Math.hypot(pos.x - this.s.aditi.x, pos.y - this.s.aditi.y) <= d; },
-  nearMaya(pos, d=38){ return !!pos && Math.hypot(pos.x - MAYA.x, pos.y - MAYA.y) <= d; },
+  nearMaya(pos, d=38){ return !!pos && Math.hypot(pos.x - this.s.maya.x, pos.y - this.s.maya.y) <= d; },
+
+  // ---------- Fire alarm: Maya and Aditi walk to their nearest exit by themselves ----------
+
+  // The alarm sounds (host / single player): each character picks the exit closest to where they are standing
+  startNpcEvac(){
+    [this.s.aditi, this.s.maya].forEach(n => {
+      const e = EXITS.slice().sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
+      n.exit = {x:e.x, y:e.y, name:e.name};
+    });
+  },
+
+  // Every frame (host / single player). Keeps going after the drill ends, so they finish their walk.
+  walkNpcs(dt){
+    [['Aditi', this.s.aditi], ['Maya', this.s.maya]].forEach(([name, n]) => {
+      if(!n.exit || n.out) return;
+      const dx = n.exit.x - n.x, dy = n.exit.y - n.y, d = Math.hypot(dx, dy);
+      if(d > 6){
+        const stride = Math.min(d, NPC_EVAC_SPEED * dt);
+        n.x += dx / d * stride; n.y += dy / d * stride;
+        return;
+      }
+      n.out = true;
+      say(`${name} is out through the ${n.exit.name}.`, 'good');
+    });
+  },
 
   // A stage of the response is done (host / single player). Say so, run any question gates, then carry on.
   // When both tracks are finished the drill moves on to the next step.
@@ -206,6 +231,7 @@ const DrillMethods = {
     this.s.timer = st.timer ? st.timer : null; this.s.timerFor = null;
     this.s.timerFailed = false; this.s.warned = false;
     log(this.stepText(), st.urgent ? 'urgent' : null);   // the guest logs it from the host's snapshot
+    if(st.id === 'evac') this.startNpcEvac();           // Maya and Aditi walk to their nearest exit
     this.refreshHUD();
   },
 
@@ -290,7 +316,7 @@ const DrillMethods = {
     switch(st.id){
       case 'ppe':    return P.ppe ? null : at(['cubbyA','cubbyB']);
       case 'get':    return this.players().some(n => this.ps[n].carry) ? null : at(['corr']);
-      case 'give':   return P.carry && this.nearMaya(pos) && !this.nearSpill(pos, 10) ? {label:'Maya', x:MAYA.x, y:MAYA.y} : null;
+      case 'give':   return P.carry && this.nearMaya(pos) && !this.nearSpill(pos, 10) ? {label:'Maya', x:this.s.maya.x, y:this.s.maya.y} : null;
       case 'report': return P.rep ? null : at(['tableW']);
       case 'respond': {
         const g = this.goal(pn);
@@ -312,7 +338,7 @@ const DrillMethods = {
     const st = this.step, p = this.player;
     if(!st || this.s.done) return null;
     if(st.id === 'respond') return this.respondTarget();
-    if(st.target[0] === 'maya') return {x:MAYA.x, y:MAYA.y, r:DOT_R+10, label:'Maya'};
+    if(st.target[0] === 'maya') return {x:this.s.maya.x, y:this.s.maya.y, r:DOT_R+10, label:'Maya'};
     if(st.target[0] === 'exit'){
       const e = EXITS.slice().sort((a,b) => Math.hypot(a.x-p.x,a.y-p.y) - Math.hypot(b.x-p.x,b.y-p.y))[0];
       return {x:e.x, y:e.y, r:22, label:e.name};

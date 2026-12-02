@@ -59,9 +59,13 @@ aside{display:flex;flex-direction:column;gap:1rem;min-width:0}
   animation:urgentPulse 1s ease-in-out infinite alternate}
 .sign .timer-label{font-size:.9rem;font-weight:700;color:#fff}
 .sign .timer{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
-.stats{display:flex;gap:.6rem;flex-wrap:wrap}
-.chip{border:2px solid var(--line);border-radius:999px;padding:.15rem .7rem;font-size:.9rem}
-.chip.on{background:var(--ink);color:var(--paper)}
+.stats{display:flex;gap:.35rem .8rem;flex-wrap:wrap;align-items:center}
+.stats-caption{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+/* Status readouts, deliberately NOT button-like: no outline or fill, square corners, a coloured bar on the left,
+   and a plain arrow cursor. The bar turns green when the status is "on" (PPE worn, carrying something). */
+.chip{display:inline-block;border:0;border-left:4px solid var(--muted);border-radius:0;background:transparent;
+  padding:.05rem 0 .05rem .5rem;font-size:.92rem;cursor:default;user-select:none}
+.chip.on{border-left-color:var(--green);font-weight:700}
 .box{background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 30%,transparent);border-radius:6px;padding:.8rem 1rem}
 .box h2{font-size:1rem;margin:0 0 .4rem}
 #near{color:var(--muted);min-height:1.4em;margin:0}
