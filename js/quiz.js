@@ -248,7 +248,7 @@ const QuizMethods = {
           field = mk('div', {className:'accessibility-field'},
             mk('p', {className:'quiz-preface', textContent:q.lead || ''}),
             mk('p', {className:'quiz-prompt', textContent:q.prompt}),
-            mk('p', {className:'quiz-instr', textContent:'Choose a marker, then click or tap its location. Keyboard: focus the map, use arrow keys to position the dot (hold Shift to move farther), then press Enter. Add a note for each location.'}));
+            mk('p', {className:'quiz-instr', textContent:'Choose a marker, then click or tap a location; zoom will focus on your last clicked location. Keyboard: focus the map, use arrow keys to position the dot (hold Shift to move farther), then press Enter. Add a note for each location.'}));
           const map = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
           map.setAttribute('class', 'accessibility-map'); map.setAttribute('viewBox', `0 0 ${W} ${H}`);
           map.setAttribute('role', 'img'); map.setAttribute('aria-label', 'Simplified lab floor plan. Select a marker and click a location to place it.');
@@ -290,14 +290,14 @@ const QuizMethods = {
           });
           let active=0;
           const choices=mk('div',{className:'accessibility-marker-choices'},...['Place dot 1','Place dot 2'].map((label,i)=>mk('button',{type:'button',textContent:label,'aria-pressed':i===0?'true':'false',onclick:()=>{active=i;choices.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));map.focus();}})));
-          let mapZoom=1;
+          let mapZoom=1, zoomFocus=[W/2,H/2];
           const zoomStatus=mk('span',{className:'accessibility-zoom-status','aria-live':'polite',textContent:'100%'});
-          const setMapZoom=(zoom)=>{mapZoom=Math.max(1,Math.min(3,zoom));const vw=W/mapZoom,vh=H/mapZoom;map.setAttribute('viewBox',`${(W-vw)/2} ${(H-vh)/2} ${vw} ${vh}`);zoomStatus.textContent=`${Math.round(mapZoom*100)}%`;zoomOut.disabled=mapZoom<=1;zoomIn.disabled=mapZoom>=3;};
+          const setMapZoom=(zoom)=>{mapZoom=Math.max(1,Math.min(3,zoom));const vw=W/mapZoom,vh=H/mapZoom;const x=Math.max(0,Math.min(W-vw,zoomFocus[0]-vw/2)),y=Math.max(0,Math.min(H-vh,zoomFocus[1]-vh/2));map.setAttribute('viewBox',`${x} ${y} ${vw} ${vh}`);zoomStatus.textContent=`${Math.round(mapZoom*100)}%`;zoomOut.disabled=mapZoom<=1;zoomIn.disabled=mapZoom>=3;};
           const zoomOut=mk('button',{type:'button',className:'accessibility-zoom-button',textContent:'−','aria-label':'Zoom out',onclick:()=>setMapZoom(mapZoom/1.25)});
           const zoomIn=mk('button',{type:'button',className:'accessibility-zoom-button',textContent:'+','aria-label':'Zoom in',onclick:()=>setMapZoom(mapZoom*1.25)});
           zoomOut.disabled=true;
           const zoomControls=mk('div',{className:'accessibility-map-controls',role:'group','aria-label':'Map zoom controls'},zoomOut,zoomStatus,zoomIn);
-          const updateDot=(x,y)=>{dots[active]=[Math.max(0,Math.min(W,x)),Math.max(0,Math.min(H,y))];markers[active].setAttribute('transform',`translate(${dots[active][0]} ${dots[active][1]})`);markers[active].setAttribute('visibility','visible');};
+          const updateDot=(x,y)=>{dots[active]=[Math.max(0,Math.min(W,x)),Math.max(0,Math.min(H,y))];zoomFocus=dots[active];markers[active].setAttribute('transform',`translate(${dots[active][0]} ${dots[active][1]})`);markers[active].setAttribute('visibility','visible');if(mapZoom>1)setMapZoom(mapZoom);};
           const place=(ev)=>{const ctm=map.getScreenCTM();if(!ctm)return;const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(ctm.inverse());updateDot(p.x,p.y);};
           map.addEventListener('click',place);
           map.addEventListener('keydown',ev=>{const step=ev.shiftKey?30:10, p=dots[active]||[W/2,H/2];let [x,y]=p;if(ev.key==='ArrowLeft')x-=step;else if(ev.key==='ArrowRight')x+=step;else if(ev.key==='ArrowUp')y-=step;else if(ev.key==='ArrowDown')y+=step;else if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();updateDot(x,y);return;}else return;ev.preventDefault();updateDot(x,y);});

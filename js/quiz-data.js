@@ -163,7 +163,7 @@ const QUIZ = {
     prompt:'Place two dots on the lab map where you notice an accessibility barrier. For each dot, describe the issue and how it could affect someone using the lab.'},
 
   r2: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection', lead:'Turn and talk:',
-    prompt:'Would you know what to do if a chemical was spilled on a student in a wheelchair? If a chemical was spilled on a prosthetic?'},
+    prompt:'Would you know what to do if a chemical was spilled on a student in a wheelchair? If a chemical was spilled on a prosthetic? It is okay if you do not know the answer. Feel free to do some research to give your best answer.'},
 
   // The poster image is assets/spill_response_poster.png; alt is its text for screen readers
   'i-done': {kind:'info', scope:'shared', title:'Great job!',

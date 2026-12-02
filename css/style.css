@@ -141,10 +141,13 @@ main.panel-hidden.panel-photo>#objPicBox #objPic{max-height:calc(100vh - 15rem)}
 .latest.urgent::before{content:"!";position:absolute;top:.55rem;right:.7rem;display:grid;place-items:center;
   width:2.2rem;height:2.2rem;border:2px solid #000;border-radius:50%;background:#000;color:#fff;font-size:1.8rem;font-weight:900;line-height:1;
   animation:urgentPulse 1s ease-in-out infinite alternate}
-.latest.urgent .latest-msg{padding-right:3rem}
-.latest-label{font-size:.8rem;font-weight:700;color:var(--muted)}
-.latest-msg{margin:.1rem 0 0;font-size:1.15rem;font-weight:700;line-height:1.35}
+.latest.urgent .latest-task,.latest.urgent .latest-msg{padding-right:3rem}
+.latest.good,.latest.bad{border-left-width:8px}
+.latest-label{margin:0;font-size:1rem;font-weight:700}
+.latest-msg{margin:.1rem 0 0;font-size:1.15rem;font-weight:400;line-height:1.35}
 .latest.good .latest-msg,.latest.bad .latest-msg{color:#000}
+.latest-task{font-size:.95rem;padding-bottom:.4rem;margin-bottom:.4rem;border-bottom:1px solid color-mix(in srgb,var(--line) 20%,transparent)}
+.latest-task .t-timer{font-weight:700;color:var(--red);margin-left:.4rem;font-variant-numeric:tabular-nums}
 .latest.flash{animation:latestFlash 1s ease-out}
 @keyframes latestFlash{
   0%{box-shadow:0 0 0 5px color-mix(in srgb,var(--yellow) 85%,transparent)}
