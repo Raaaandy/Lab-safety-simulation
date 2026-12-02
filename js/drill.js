@@ -1,5 +1,5 @@
 // drill.js: the drill steps. What happens when a step starts, and when a player presses E.
-// The drill: ppe -> get (NaOH from the corrosives cabinet) -> give (to Maya, who spills it) -> respond -> report -> evac.
+// The drill: store backpack and put on PPE -> get NaOH -> give it to Maya -> respond -> report -> evac.
 // The 'respond' step is the NaOH spill from the Google Form. It holds two tracks that can run at the same time:
 //   Track A (Aditi, s.A):  0 aditi -> 1 shower -> 2 rinse -> 3 done                                Player 1 in two-player mode
 //   Track B (spill, s.B):  0 secure -> 1 kit -> 2 handoff -> 3 sds -> 4 clean -> 5 done            Player 2 in two-player mode
@@ -183,7 +183,7 @@ const DrillMethods = {
       }
     }
     // Check the SDS (and the supervisor) before cleaning
-    if(s.B === 3 && at(['tableW'])){
+    if(s.B === 3 && at(['computer'])){
       if(team && pn !== 2){ say('Player 2 checks the SDS before cleaning. Stay with Aditi.', null, pn); return true; }
       s.B = 4;
       this.trackDone('sds', 'SDS checked: NaOH burns skin and eyes and needs tightly fitting splash goggles and nitrile gloves. Your supervisor confirms trained personnel can clean the spill.');
@@ -208,7 +208,17 @@ const DrillMethods = {
     const st = this.step;
     if(!st) return '';
     if(st.id === 'respond') return this.respondText(this.me);
+    if(st.id === 'ppe'){
+      const P = this.ps[this.me];
+      if(P.ppe) return `Waiting for ${pname(this.other)} to put on PPE.`;
+      if(P.backpackStored) return 'Go to the Blue Cabinet and put on goggles, a lab coat and nitrile gloves.';
+    }
     return (this.team() && st.teamText) || st.text;
+  },
+
+  ppeTargets(pn){
+    const P = this.ps[pn];
+    return P.ppe ? [] : P.backpackStored ? ['blue'] : this.step.target;
   },
 
   // Sounds, the spill and the alarm for the current step (runs on both laptops)
@@ -237,9 +247,9 @@ const DrillMethods = {
 
   // Finish the current step and move on. If questions come after this step (QUIZ_GATES in quiz-data.js),
   // the drill pauses for them first and the next step starts once everyone has answered.
-  advance(msg){
+  advance(msg, instruction=this.stepText()){
     const done = this.step;
-    if(msg) say(msg, 'good', 0, [`Correct operation: ${this.stepText()}`, `Result: ${msg}`]);
+    if(msg) say(msg, 'good', 0, [`Correct operation: ${instruction}`, `Result: ${msg}`]);
     this.s.step++;
     this.s.gateQ = [];
     if(!this.startGate('after:' + done.id)) this.enterStep();
@@ -256,12 +266,17 @@ const DrillMethods = {
 
     switch(st.id){
       case 'ppe':
-        if(!P.ppe && at(['cubbyA','cubbyB'])){
+        if(at(this.ppeTargets(pn))){
+          if(!P.backpackStored){
+            P.backpackStored = true;
+            say('Backpack stored. Go to the Blue Cabinet to put on PPE.', 'good', pn);
+            this.refreshHUD(); return;
+          }
           P.ppe = true;
           if(this.players().every(n => this.ps[n].ppe))
             return this.advance(team ? 'Both players are geared up: goggles, lab coats and nitrile gloves on.'
-                                     : 'Bag stored. Goggles, lab coat and nitrile gloves on.');
-          say(`${pname(pn)} is geared up. Waiting for ${pname(3-pn)} to gear up at the cubbies.`);
+                                     : 'Goggles, lab coat and nitrile gloves on.', 'Put on PPE at the Blue Cabinet.');
+          say(`${pname(pn)} put on PPE at the Blue Cabinet.`, 'good');
           this.refreshHUD(); return;
         }
         break;
@@ -289,7 +304,7 @@ const DrillMethods = {
         if(this.actRespond(pn, pos)) return;
         break;
       case 'report':
-        if(!P.rep && at(['tableW'])){
+        if(!P.rep && at(['computer'])){
           P.rep = true;
           if(this.players().every(n => this.ps[n].rep))
             return this.advance(team ? 'Both reports are in: EH&S has been called and the OARS report is filed.'
@@ -314,10 +329,10 @@ const DrillMethods = {
     if(!st || this.s.done) return null;
     const at = ids => this.nearObj(ids, 38, pos) || null;
     switch(st.id){
-      case 'ppe':    return P.ppe ? null : at(['cubbyA','cubbyB']);
+      case 'ppe':    return at(this.ppeTargets(pn));
       case 'get':    return this.players().some(n => this.ps[n].carry) ? null : at(['corr']);
       case 'give':   return P.carry && this.nearMaya(pos) && !this.nearSpill(pos, 10) ? {label:'Maya', x:this.s.maya.x, y:this.s.maya.y} : null;
-      case 'report': return P.rep ? null : at(['tableW']);
+      case 'report': return P.rep ? null : at(['computer']);
       case 'respond': {
         const g = this.goal(pn);
         // x / y tell the E bubble (awareness.js) which way the thing is; objects from OBJ already carry their own x / y / w / h
@@ -325,7 +340,7 @@ const DrillMethods = {
         if(g === 'secure') return this.nearSpill(pos, 60) ? {label:'Spill area', x:SPILL.x, y:SPILL.y} : null;
         if(g === 'kit' || g === 'kit2') return at(['spillkit']);
         if(g === 'handoff' || g === 'receive'){ const q = this.posOf(3 - pn); return q && Math.hypot(q.x - pos.x, q.y - pos.y) <= 70 ? {label:'Pass the spill kit', x:q.x, y:q.y} : null; }
-        if(g === 'sds')    return at(['tableW']);
+        if(g === 'sds')    return at(['computer']);
         if(g === 'clean')  return this.nearSpill(pos, 34) ? {label:'Spill', x:SPILL.x, y:SPILL.y} : null;
         return null;
       }
@@ -337,6 +352,7 @@ const DrillMethods = {
   targetPoint(){
     const st = this.step, p = this.player;
     if(!st || this.s.done) return null;
+    if(st.id === 'ppe') return this.objTarget(this.ppeTargets(this.me));
     if(st.id === 'respond') return this.respondTarget();
     if(st.target[0] === 'maya') return {x:this.s.maya.x, y:this.s.maya.y, r:DOT_R+10, label:'Maya'};
     if(st.target[0] === 'exit'){
@@ -351,6 +367,7 @@ const DrillMethods = {
     const p = this.player;
     const o = OBJ.filter(o => ids.includes(o.id))
                  .sort((a,b) => distToRect(p.x,p.y,a) - distToRect(p.x,p.y,b))[0];
+    if(!o) return null;
     return {x:o.x+o.w/2, y:o.y+o.h/2, r:Math.max(o.w,o.h)/2+10, label:o.label.replace(/\n/g,' ')};
   },
 
@@ -362,7 +379,7 @@ const DrillMethods = {
       case 'shower': case 'rinse': return this.objTarget(['eyewash']);
       case 'secure': case 'clean': return {x:SPILL.x, y:SPILL.y, r:SPILL.r+14, label:'Spill'};
       case 'kit': case 'kit2': return this.objTarget(['spillkit']);
-      case 'sds':    return this.objTarget(['tableW']);
+      case 'sds':    return this.objTarget(['computer']);
       case 'handoff': case 'receive': {
         const q = this.posOf(this.other);
         return q ? {x:q.x, y:q.y, r:DOT_R+10, label:pname(this.other)} : null;

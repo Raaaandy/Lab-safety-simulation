@@ -53,12 +53,12 @@ At the start, a short tutorial introduces these controls. Object photos appear a
 
 Follow the task card on the right. The scenario matches the ChemE Lab Simulation Google Form: **Maya accidentally spills concentrated sodium hydroxide (NaOH), and some splashes onto Aditi's forearm and sleeve.** Maya and Aditi are the purple and green circles on the map. The safety questions come right *before* the action they are about. There are 6 steps:
 
-1. Put on PPE at the cubbies by the entrance.
-2. Collect a bottle of NaOH from the **corrosives cabinet**, next to the fume hoods.
-3. Take it to Maya, beside the centrifugal pump. She drops it and the NaOH spills.
+1. In the simple view, store your backpack at the cubbies by the entrance, then put on PPE at the Blue Cabinet.
+2. Collect a bottle of NaOH from the **Base** cabinet next to the fume hoods in the simple view.
+3. Take it to Maya near the middle of the lab. She drops it and the NaOH spills.
 4. **Spill response.** Two tracks:
    - **Aditi's track:** go to Aditi (just west of the spill) and press E; she walks to the eye wash + safety shower on her own. Get there within 10 seconds, then she rinses for 15 seconds (in real life, 15 minutes).
-   - **The spill track:** secure the area (stand near the spill, without stepping in it, and press E); find the spill kit beside the centrifugal pump; check the NaOH Safety Data Sheet at the lab computer on the table by the west wall; then clean up the spill without walking through it.
+   - **The spill track:** secure the area (stand near the spill, without stepping in it, and press E); find the spill kit by the drain trough; check the NaOH Safety Data Sheet at the computer beside the Steam Bench in the simple view; then clean up the spill without walking through it.
 
    Playing alone, you do Aditi's track first; the spill track unlocks once she is rinsing, so you can work while she rinses. Two players do both tracks at the same time: Player 1 helps Aditi, then finds the spill kit and passes it to Player 2 (Player 2 may fetch it if Player 1 is still busy with Aditi); Player 2 secures the area, checks the SDS and cleans up.
 5. Report the spill at the lab computer and phone (call EH&S and file the OARS report).
