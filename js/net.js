@@ -99,7 +99,8 @@ const NetMethods = {
   snapshot(){
     const s = this.s;
     return {run:s.run, step:s.step, health:s.health, gate:s.gate, dead:s.dead, spill:s.spill, timer:s.timer, timerFailed:s.timerFailed,
-            warned:s.warned, done:s.done, splashed:s.splashed, secs:s.secs, flags:s.flags, violations:s.violations,
+            warned:s.warned, done:s.done, A:s.A, B:s.B, aditi:s.aditi, maya:s.maya, started:s.started, introSaid:s.introSaid, timerFor:s.timerFor,
+            gateTimer:s.gateTimer, secs:s.secs, flags:s.flags, violations:s.violations, mistakes:s.mistakes,
             elapsed:(this.time.now - s.t0) / 1000, ps:this.ps};
   },
 
@@ -107,7 +108,7 @@ const NetMethods = {
   applyShare(sh){
     if(!sh || sh.run === NET.staleRun) return;
     NET.lastRun = sh.run;
-    const key = JSON.stringify([sh.step, sh.health, sh.gate, sh.dead, sh.spill, sh.splashed, sh.done, sh.ps]);
+    const key = JSON.stringify([sh.step, sh.health, sh.gate, sh.dead, sh.spill, sh.A, sh.B, sh.done, sh.ps]);
     // While a question gate is open the host has already counted the next step, but it has not started yet
     const gated = !!sh.gate;
     const stepChanged = !gated && sh.step !== this.shownStep;
@@ -118,7 +119,7 @@ const NetMethods = {
     if(stepChanged){
       this.shownStep = sh.step;
       this.stepFx();
-      if(this.step) log(this.stepText(), this.step.urgent ? 'urgent' : null);
+      if(this.step && this.step.id !== 'respond') log(this.stepText(), this.step.urgent ? 'urgent' : null);   // the host tells each player their own response instructions
     } else if(this.s.spill !== this.spillShown) this.drawSpill();
     this.spillShown = this.s.spill;
     if(sh.done && !this.endShown){ this.endShown = true; this.player.body.setVelocity(0); this.showEndScreen(sh.secs); }
@@ -131,8 +132,8 @@ const NetMethods = {
     else if(m.t === 'fx'){ beep(220, .25); if(m.shake) this.cameras.main.shake(180, .004); }
     else if(m.t === 'act' && !this.guest) this.act(this.other, {x:m.x, y:m.y});
     else if(m.t === 'run' && !this.guest) this.violate(m.key, m.msg, this.other);
-    else if(m.t === 'quizok' && !this.guest) this.quizOk(this.other, m.qid, m.summary, m.details);
-    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid, m.summary, m.details);
+    else if(m.t === 'quizok' && !this.guest) this.quizOk(this.other, m.qid);
+    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid, m.answer);
     else if(m.t === 'restart'){
       if('speechSynthesis' in window) speechSynthesis.cancel();
       lastSpoken = '';
@@ -184,7 +185,8 @@ const NetMethods = {
       P.carry = P.carry || Q.carry; P.kit = P.kit || Q.kit; Q.carry = Q.kit = false;
       log(`You take over what ${pname(this.other)} was carrying.`);
     }
-    if(this.s.splashed === this.other) this.s.splashed = this.me;
+    // The spill kit handoff stage only exists with two players: you now hold the kit yourself
+    if(this.step && this.step.id === 'respond' && this.s.B === 2){ this.s.B = 3; P.kit = true; }
     if(this.s.gate) this.mergeGate();       // quiz.js: take over their questions so the drill can't get stuck
     if(!this.s.done && this.step && this.step.id === 'ppe' && P.ppe) this.advance();
   },

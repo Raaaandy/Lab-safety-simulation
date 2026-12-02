@@ -7,22 +7,24 @@
 //
 // Question fields:
 //   kind     'single' (pick one), 'multi' (check all that apply), 'text' (typed answer), 'info' (read and continue)
-//   scope    'shared' = a wrong answer costs BOTH players health, whoever answered
-//            'solo'   = a wrong answer only costs the player who answered
+//   scope    ('shared' or 'solo'). The health bar is now SHARED by both players, so a wrong answer on ANY question costs both players
+//            health (see quizWrong in quiz.js). The value is kept for reference but no longer changes who loses health.
 //   title    heading of the card
 //   preface  (optional) text shown above the question
 //   prompt   the question
+//   lead     (optional) a short bold phrase shown just before the prompt, e.g. 'Turn and talk:'
 //   link     (optional) {text, href} shown under the prompt
 //   options  the answer choices, in the order they appear on the form
 //   correct  index (single) or list of indexes (multi) of the right options, counting from 0
 //   accept   (text only, optional) a RegExp the typed answer must match. Without it, any non-empty answer is accepted.
 //   long     (text only, optional) true = big text box instead of one line
+//   answerHint (text only, optional) the correct answer, shown in the downloadable report after a wrong answer
 //   text / links / image   (info only) a paragraph, a list of {text, href} links, and a picture {src, alt}
 // text / title / preface may be a function (playerNumber, isTwoPlayer) => string.
 
 const QUIZ_PENALTY = 5;   // health lost for every incorrect answer (each retry that is wrong costs again)
 
-const SOP_LINK = {text:'Standard Operating Procedure (SOP) for NaOH:', href:'https://isolab.ess.washington.edu/SOPs/sodium-hydroxide.php'};
+const SOP_LINK = {text:'NaOH Standard Operating Procedure (SOP)', href:'https://isolab.ess.washington.edu/SOPs/sodium-hydroxide.php'};
 
 const QUIZ = {
 
@@ -153,34 +155,38 @@ const QUIZ = {
   // Typed answer: "arm", "sleeve" or "arm and sleeve" are all correct
   p2q5: {kind:'text', scope:'solo', title:'Chemical Spill - Player 2',
     prompt:'You\u2019re calling EH&S to report the spill\u2014 where did the chemical splash on Aditi\u2019s body?',
-    accept:/\b(fore)?arms?\b|\bsleeves?\b/i},
+    accept:/\b(fore)?arms?\b|\bsleeves?\b/i,
+    answerHint:'Her forearm and lab coat sleeve.'},
 
   // ---------- After the last step: reflection (both players), then the resources ----------
-  r1: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection',
-    prompt:'Think back to the spill scenario. What kinds of barriers exist that make it difficult for someone (such as a wheelchair user or person with low vision) to adequately respond to a spill (e.g. access barriers for using the safety shower, eyewash, spill kit, or exit)?'},
+  r1: {kind:'accessibility-map', scope:'shared', long:true, title:'Find Accessibility Barriers', lead:'Turn and talk:',
+    prompt:'Place two dots on the lab map where you notice an accessibility barrier. For each dot, describe the issue and how it could affect someone using the lab.'},
 
-  r2: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection',
+  r2: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection', lead:'Turn and talk:',
     prompt:'Would you know what to do if a chemical was spilled on a student in a wheelchair? If a chemical was spilled on a prosthetic?'},
 
   // The poster image is assets/spill_response_poster.png; alt is its text for screen readers
   'i-done': {kind:'info', scope:'shared', title:'Great job!',
     links:[
-      {text:'Managing Lab Chemicals', href:'https://research.washington.edu/research/required-training/managing-laboratory-chemicals/'},
-      {text:'Eyewashes and Safety Shower Training', href:'https://www.ehs.washington.edu/training/eyewashes-and-safety-showers-training-online'},
-      {text:'Incident Reporting', href:'https://www.ehs.washington.edu/workplace/incident-reporting'},
-      {text:'Spill Poster', href:'https://www.ehs.washington.edu/resource/spill-response-poster-884'}],
+      {text:'UW Managing Laboratory Chemicals training', href:'https://research.washington.edu/research/required-training/managing-laboratory-chemicals/'},
+      {text:'UW EH&S online training: eyewashes and safety showers', href:'https://www.ehs.washington.edu/training/eyewashes-and-safety-showers-training-online'},
+      {text:'UW EH&S incident reporting', href:'https://www.ehs.washington.edu/workplace/incident-reporting'},
+      {text:'UW EH&S spill response poster', href:'https://www.ehs.washington.edu/resource/spill-response-poster-884'}],
     image:{src:'assets/spill_response_poster.png',
       alt:'UW Environmental Health and Safety spill response poster. Call 911 for any life threatening emergency. S.W.I.M. for all spills: Stop the spill and cover it with absorbent material; Warn others; Isolate the spill and secure the area; Minimize your exposure by wearing PPE. For chemical spills: if exposed, use the eye wash or safety shower for 15 minutes; for large spills pull the fire alarm and evacuate; for small spills, trained personnel familiar with the chemical use the lab spill kit and wear PPE. EH&S spill assistance is available 24/7: 206.543.0467 during business hours, 206.685.8973 after hours. Radiological and biohazardous spill steps are also listed. Report all spills within 24 hours to EH&S.'}},
 };
 
-// Where each question appears. The key is the drill step that was just finished ('start' = before step 1).
+// Where each question appears. The key is the drill step (or stage of the spill response) that was just finished ('start' = before step 1).
 //   P1      Player 1's questions
 //   P2      Player 2's questions
 //   both    shown to both players
 //   next    (optional) another gate that opens straight after this one, before the drill carries on
 // While one player has a question, the other waits and is asked to talk it over with them.
 // Playing alone, you get P1's, then P2's, then the "both" ones.
-// The step ids are the ones in STEPS (data.js): ppe, get, hood, return, kit, clean, eyewash, evac.
+// Each question comes right BEFORE the action it is about, so it sits at the gate of the action before it.
+// The step ids are the ones in STEPS (data.js): ppe, get, give, respond, report, evac. The 'respond' step has stages of its own,
+// named after the stage just finished: after:aditi, after:shower, after:rinse, after:secure, after:fetch, after:kit, after:sds,
+// after:clean, and after:respond (both tracks done). See drill.js.
 const QUIZ_GATES = {
   // Before step 1. The joint questions alternate between the two players' screens: Player 1, Player 2, Player 1.
   'start':          {both:['i-spills'],     next:'start:j1'},
@@ -189,13 +195,12 @@ const QUIZ_GATES = {
   'start:scenario': {both:['i-scenario'],   next:'start:j3'},
   'start:j3':       {P1:['j3']},
 
-  // Between the drill steps. Player 1 and Player 2 take turns.
-  'after:ppe':     {P2:['p2q1']},
-  'after:get':     {P1:['p1q1']},
-  'after:hood':    {P2:['p2q2']},
-  'after:return':  {P1:['p1q2']},
-  'after:kit':     {P2:['p2q3']},
-  'after:clean':   {P1:['p1q3']},
-  'after:eyewash': {P2:['p2q4']},
-  'after:evac':    {P1:['p1q4'], P2:['p2q5'], both:['r1', 'r2', 'i-done']},
+  // Then: PPE, fetch the NaOH, give it to Maya (she spills it). Then each question comes before its action:
+  'after:give':    {P1:['p1q1'], P2:['p2q1']},          // what to do first -> P1 helps Aditi to the shower, P2 secures the area
+  'after:secure':  {P1:['p1q2']},                       // PPE + the spill kit -> P1 finds the kit and passes it to P2
+  'after:kit':     {P2:['p2q2']},                       // conditions before cleaning -> P2 checks the SDS
+  'after:sds':     {P2:['p2q3']},                       // how to clean -> P2 cleans up with the kit
+  'after:respond': {P1:['p1q4'], P2:['p2q4'], next:'report:q'},   // response plan
+  'report:q':      {P1:['p1q3'], P2:['p2q5']},          // when to report, and what to say -> both report
+  'after:evac':    {both:['r1', 'r2', 'i-done']},
 };

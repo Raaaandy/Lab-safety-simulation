@@ -24,7 +24,7 @@ Nothing else needs to be installed.
    Other laptop:  http://192.168.1.23:8000
    ```
 2. Both players open the address for their laptop in Chrome, Edge or Firefox.
-3. The first player clicks **Create room** and shares the 6-character room code.
+3. The first player clicks **Create room** and shares the 6-character room code. The code is shown again in the **Quick controls** window when the game opens (with a **Copy code** button), so Player 1 can read it out or paste it to Player 2 right away.
 4. The second player enters that code and clicks **Join room**.
 5. Play. When you're done, press **Ctrl+C** in the terminal to stop the server.
 
@@ -37,20 +37,20 @@ On each laptop, **you** are the blue circle tagged "P1 (you)" or "P2 (you)", and
 
 ## How the two-player drill works
 
-The steps are the same as single-player, but some need both of you:
+The scenario is the NaOH spill from the Google Form: Maya spills concentrated sodium hydroxide, and some splashes onto Aditi's forearm and sleeve. Maya and Aditi are characters on the map (purple and green), not players. The roles are fixed, and the safety questions come right before the action they are about:
 
 | Step | With two players |
 |---|---|
 | 1. PPE | **Both** players must gear up at the cubbies before the drill continues. |
-| 2–4. Acetone | Either player can fetch it. Only the player carrying it can dispense it in the fume hood and return it. |
-| 5. Spill kit | One player guards the spill to keep others away while the other fetches the spill kit beside the centrifugal pump in the center of the room. |
-| 6. Clean up | **Both** players must stand at the edge of the spill; then either presses E. Alone, you hear "You need your partner at the spill to contain it from both sides." |
-| 7. Eyewash | The player who carried the spill kit gets the splash and must reach the eyewash within 10 seconds. The partner guides them. |
-| 8. Evacuation | **Both** players must leave through an exit within 25 seconds. |
+| 2–3. NaOH | Either player collects the NaOH from the corrosives cabinet (next to the fume hoods); only the player carrying it can hand it to Maya, who spills it. |
+| 4. Spill response, Player 1 | Go to Aditi (just west of the spill) and press E; she walks to the eye wash + safety shower. Get there within 10 seconds, then she rinses (15 seconds here; 15 minutes in real life). After that, find the spill kit and bring it to Player 2 (stand together and press E to pass it). |
+| 4. Spill response, Player 2 | At the same time: secure the area (stand near the spill, press E), then, once you have the kit, check the SDS at the lab computer by the west wall and clean up the spill. If Player 1 is still busy with Aditi, Player 2 may fetch the kit. If a player tries the other's job they are told whose it is. |
+| 5. Report | **Both** players go to the lab computer: Player 1 files the OARS report, Player 2 calls EH&S. |
+| 6. Evacuation | **Both** players must leave through an exit within 25 seconds. |
 
-The co-op steps have no extra timers; only the eyewash and evacuation are timed, as in single-player.
+The drill moves on to the report once both players have finished their part of step 4. Only the shower and the evacuation are timed.
 
-**Scoring.** The team shares one score, starting at 100. Each player's mistakes count separately and name the player, for example "Violation: Player 2: Ran inside the lab."
+**Scoring and health.** The team shares one score, starting at 100, **and one health bar**. A mistake by either player costs both of you (rule violations 10, wrong quiz answers 5), and messages name the player, for example "Violation: Player 2: Ran inside the lab. Both players lose 10 health." While one player answers a question, the other sees a bold **Collaborate!** card asking them to talk it over.
 
 **Accessibility.** Every message appears on **both** laptops: in the Latest bar, the event log, the screen reader announcements and read-aloud. Pressing **Q** (Describe) also tells you where your partner is, for example "Your partner is 2.1 m east." When the side panel is hidden, the Latest bar shows whether your partner is connected.
 

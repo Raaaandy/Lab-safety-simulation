@@ -5,6 +5,8 @@
 // Settings (checkboxes in the side panel)
 let speak = false, guide = true, sound = true;
 let lastSpoken = '', heardGesture = false;
+// Every logged message with its time, for the downloadable report (report.js). Cleared when the drill restarts.
+const eventHistory = [];
 
 function bindSettings(){
   const checkboxes = [
@@ -47,7 +49,8 @@ function appendEventMessage(container, msg, cls){
   container.append(document.createTextNode(msg));
 }
 
-function log(msg, cls, details=[]){
+function log(msg, cls){
+  eventHistory.push({time:Date.now(), msg, cls});
   const li = document.createElement('li');
   if(cls) li.classList.add(cls);
   appendEventMessage(li, msg, cls);

@@ -7,9 +7,9 @@ const RenderMethods = {
   // Draw the floor plan from the data in data.js
   drawMap(){
     const g = this.mapG; g.clear();
-    const fill   = {hood:'--hood', flam:'--flam', wash:'--wash', cab:'--cab', hot:'--flam', cold:'--cab',
+    const fill   = {hood:'--hood', flam:'--flam', wash:'--wash', cab:'--cab', hot:'--flam', cold:'--cab', corr:'--hood',
                     cubby:'--obj', bench:'--obj', equip:'--obj', table:'--obj'};
-    const stroke = {hood:'--yellow', flam:'--red', wash:'--green', cab:'--blue', hot:'--red'};
+    const stroke = {hood:'--yellow', flam:'--red', wash:'--green', cab:'--blue', hot:'--red', corr:'--yellow'};
     this.cameras.main.setBackgroundColor(css('--paper'));
 
     // drain trough (hatched)
@@ -117,18 +117,28 @@ const RenderMethods = {
   refreshHUD(){
     const st = this.step, P = this.ps[this.me], Q = this.ps[this.other], gated = !!this.s.gate;
     const hp = this.s.health, mine = hp[this.me];
-    const healthText = 'Health ' + mine + (this.team() ? `, partner ${hp[this.other]}` : '');
+    const healthText = (this.team() ? 'Team health ' : 'Health ') + mine;
+    // (the step label and task text now live in the Latest bar below; the red card only holds the timer)
     $('sign').classList.toggle('urgent', !!(st && st.urgent && !gated));
     $('chipPPE').textContent = P.ppe ? 'PPE on' : 'PPE off';
     $('chipPPE').classList.toggle('on', P.ppe);
-    $('chipCarry').textContent = P.carry ? 'Carrying acetone' : (P.kit ? 'Carrying spill kit' : 'Hands empty');
+    $('chipCarry').textContent = P.carry ? 'Carrying NaOH' : (P.kit ? 'Carrying spill kit' : 'Hands empty');
     $('chipCarry').classList.toggle('on', P.carry || P.kit);
-    $('chipScore').textContent = healthText;
     // Two-player status (hidden in single-player)
     const partner = `Room ${NET.room}. You: ${pname(this.me)}. Partner: ${this.team() ? 'connected' : 'not connected'}.`;
     $('chipRole').hidden = !NET.on;
     $('chipRole').textContent = partner;
     $('chipRole').classList.toggle('on', this.team());
+    // Task line in the "Latest" bar (shown only while the side panel is hidden)
+    $('latestTask').innerHTML = '';
+    const strong = document.createElement('strong');
+    const taskText = this.s.dead ? 'Game over. Restart to try again.' : gated ? 'Answer the safety questions to continue.'
+                   : st ? this.stepText() : `Drill finished. Health ${mine}/100.`;
+    strong.textContent = this.s.dead ? 'Game over: ' : gated ? 'Safety questions: ' : st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
+    const span = document.createElement('span');
+    span.textContent = `${taskText}  ${healthText}.` + (NET.on ? '  ' + partner : '');
+    const t = document.createElement('span'); t.className = 't-timer'; t.id = 'latestTimer'; t.setAttribute('aria-hidden','true');
+    $('latestTask').append(strong, span, t);
     if(this.pCarry) this.pCarry.setVisible(P.carry || P.kit).setFillStyle(hex(P.carry ? '--red' : '--yellow'));
     if(this.qCarry) this.qCarry.setVisible(Q.carry || Q.kit).setFillStyle(hex(Q.carry ? '--red' : '--yellow'));
     this.updateHealthBar();
@@ -136,8 +146,10 @@ const RenderMethods = {
 
   // Countdown shown on the task card (hidden from screen readers; they get a 5-second warning instead)
   showTimer(){
-    const sign = $('sign'), timer = $('timer');
-    if(this.s.timer === null){ timer.hidden = true; sign.hidden = true; return; }
+    const lt = $('latestTimer');
+    const active = Number.isFinite(this.s.timer) && !this.s.done && !this.s.dead && !!this.step;
+    if(!active){ $('sign').hidden = true; $('timer').hidden = true; if(lt) lt.textContent = ''; return; }
+    $('sign').hidden = false;
     const text = Math.max(0, this.s.timer).toFixed(1) + ' s';
     sign.hidden = false;
     timer.hidden = false;
@@ -147,13 +159,13 @@ const RenderMethods = {
   showEndScreen(secs){
     setPanelHidden(false);
     const v = this.s.violations, hp = this.s.health, ink = css('--ink'), font = 'Atkinson Hyperlegible, sans-serif';
-    const health = this.team() ? `Health: Player 1 ${hp[1]}/100 · Player 2 ${hp[2]}/100` : `Health ${hp[this.me]}/100`;
+    const health = `${this.team() ? 'Team health' : 'Health'} ${hp[this.me]}/100`;
     $('timer').hidden = true; this.refreshHUD(); this.showTimer();
     this.endScreenObjects = [
       {object:this.add.rectangle(W/2, H/2, 520, 260, hex('--surface'), .96).setStrokeStyle(4, hex('--green')).setDepth(20), y:0},
       {object:this.add.text(W/2, H/2-70, this.team() ? 'You both made it out.' : 'You made it out.',
         {fontFamily:font, fontSize:'34px', fontStyle:'bold', color:ink}).setOrigin(.5).setDepth(21), y:-70},
-      {object:this.add.text(W/2, H/2+10, `${health}\n${secs} s · ${v.length} violation${v.length===1?'':'s'} — see the event log`,
+      {object:this.add.text(W/2, H/2+10, `${health}\n${secs} s · ${v.length} violation${v.length===1?'':'s'} — download the report to review`,
         {fontFamily:font, fontSize:'20px', color:ink, align:'center'}).setOrigin(.5).setDepth(21), y:10},
       {object:this.add.text(W/2, H/2+80, 'Press Restart to try again',
         {fontFamily:font, fontSize:'16px', color:css('--muted')}).setOrigin(.5).setDepth(21), y:80},

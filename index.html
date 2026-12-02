@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>B035 Lab Safety Simulator</title>
+<title>Unit Operations Lab Safety Simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 </head>
 <body>
 <header>
-  <h1>B035 Lab Safety Simulator</h1>
+  <h1>Unit Operations Lab Safety Simulator</h1>
   <p>A walk-through of the chemical engineering lab, one hazard at a time.</p>
   <!-- change color? -->
   <button id="btnPanel" class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel" hidden>Hide side panel</button>
@@ -32,16 +32,23 @@
 </section>
 <dialog id="controlsTutorial" aria-labelledby="controlsTutorialTitle">
   <h2 id="controlsTutorialTitle">Quick controls</h2>
+  <!-- Two-player only (filled in by startGame in js/main.js): the room code, so Player 1 can read it out or copy it right away -->
+  <p id="tutorialRoom" class="tutorial-room" hidden>
+    <span id="tutorialRoomHint"></span>
+    <strong id="tutorialRoomCode" style="font-size:1.6rem;letter-spacing:.25em;margin:0 .5rem"></strong>
+    <button id="btnCopyRoom" type="button">Copy code</button>
+    <span id="copyStatus" role="status" aria-live="polite"></span>
+  </p>
   <p><kbd>WASD</kbd> or <kbd>←↑→↓</kbd> to move. Press <kbd>E</kbd> to interact or read a safety note, and <kbd>Q</kbd> to hear about nearby objects.</p>
   <p>On a touch screen, press and hold the map to walk. The Interact and Describe buttons are available in the Nearby panel.</p>
   <button id="btnTutorialStart" type="button">Start simulation</button>
 </dialog>
 <main id="main" hidden>
   <div class="stage">
-    <section class="navigator" aria-label="Navigator">
-      <strong>Navigator</strong>
-      <span class="navigator-arrow" id="navigatorArrow" aria-hidden="true">•</span>
-      <span id="navigatorDestination">Finding destination…</span>
+    <section class="latest" id="latest" aria-label="Latest event">
+      <div class="latest-task" id="latestTask" hidden></div>
+      <div class="latest-label">Latest</div>
+      <p class="latest-msg" id="latestMsg">Loading…</p>
     </section>
     <div id="game" tabindex="0" aria-label="Lab floor plan. Use arrow keys or WASD to move, E to interact, Q to describe your surroundings."></div>
     <div class="map-zoom" role="group" aria-label="Map zoom controls">
@@ -49,19 +56,11 @@
       <button id="btnZoomReset" type="button" aria-label="Reset map zoom" title="Reset map zoom">100%</button>
       <button id="btnZoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
     </div>
-    <!-- Latest event, always visible under the map. The task line only shows while the side panel is hidden. -->
-     <div class="health" role="progressbar" aria-label="Your health"
-       aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-    <span class="health-label">Health</span>
-    <div class="health-track">
-      <div class="health-fill" id="healthFill"></div>
-    </div>
-    <span class="health-value" id="healthValue">100</span>
-  </div>
     <!-- Screen reader announcements. Kept outside the side panel so they still work when the panel is hidden. -->
     <div id="sr" class="sr" role="log" aria-live="polite"></div>
   </div>
-  <aside id="panel">
+  <aside id="panel" aria-label="Game panel">
+    
   <button id="btnSettings" class="settings-toggle" type="button"
         aria-expanded="false" aria-controls="settingsPanel">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -91,19 +90,34 @@
     </ul>
   </section>
 </div>
+    <section class="sign" id="sign" hidden>
+      <h2 class="timer-label">Time Left</h2>
+      <div class="timer" id="timer" role="timer" aria-live="off" hidden></div>
+    </section>
     <section class="navigator" aria-label="Navigator">
       <strong>Navigator</strong>
       <span class="navigator-arrow" id="navigatorArrow" aria-hidden="true">•</span>
       <span id="navigatorDestination">Finding destination…</span>
     </section>
-    <section class="sign" id="sign" hidden>
-      <div class="timer-label">Time left</div>
-      <div class="timer" id="timer" aria-hidden="true" hidden></div>
-    </section>
-    <div class="stats">
+    <figure id="objPicBox" class="box" hidden>
+      <h2>Object Photo</h2>
+      <div class="obj-pic-frame">
+        <img id="objPic" alt="">
+        <img id="objPicOverlay" class="obj-pic-overlay" alt="" hidden>
+      </div>
+      <figcaption id="objPicCap"></figcaption>
+    </figure>
+    <div class="stats" role="group" aria-label="Status">
+      <span class="stats-caption">Status</span>
       <span class="chip" id="chipPPE">PPE off</span>
       <span class="chip" id="chipCarry">Hands empty</span>
-      <span class="chip" id="chipScore">Score 100</span>
+      <span class="chip health-chip" id="chipScore" role="group" aria-label="Score">
+        <span class="health-label">Score:</span>
+        <span class="health-track" role="progressbar" aria-label="Health score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <span class="health-fill" id="miniHealthFill"></span>
+        </span>
+        <span class="health-value" id="miniHealthValue">100</span>
+      </span>
       <span class="chip" id="chipRole" hidden></span>
     </div>
     <section class="box">
@@ -117,21 +131,13 @@
     </section>
     <section class="box">
       <h2>Event Log</h2>
-      <div class="btns event-log-downloads">
-        <button id="btnDownloadLogMd" type="button">Download Markdown</button>
-        <button id="btnDownloadLogWord" type="button">Download Word</button>
+      <ul id="log" role="list"></ul>
+      <div class="btns" style="margin-top:.6rem">
+        <button id="btnReportDoc" type="button">Download report (Word)</button>
+        <button id="btnReportMd" type="button">Download report (Markdown)</button>
       </div>
-      <ul id="log"></ul>
     </section>
   </aside>
-  <figure id="objPicBox" class="box" hidden>
-    <h2>Object photo</h2>
-    <div class="obj-pic-frame">
-      <img id="objPic" alt="">
-      <img id="objPicOverlay" class="obj-pic-overlay" alt="" hidden>
-    </div>
-    <figcaption id="objPicCap"></figcaption>
-  </figure>
 </main>
 
 <!-- Safety questions between drill steps (js/quiz.js, questions in js/quiz-data.js). Filled in by the game. -->
@@ -156,6 +162,7 @@
 <script src="js/drill.js"></script>      <!-- what each step does, the E key -->
 <script src="js/rules.js"></script>      <!-- safety rules, timers, evacuation -->
 <script src="js/quiz.js"></script>       <!-- question gates between steps, health penalties, the question dialog -->
+<script src="js/report.js"></script>     <!-- the downloadable report: mistakes, what to do instead, the event log -->
 <script src="js/awareness.js"></script>  <!-- nearby objects, Describe (Q) -->
 <script src="js/net.js"></script>        <!-- optional room-based two-player mode over server.py (see TWO-PLAYER.md) -->
 <script src="js/scene.js"></script>      <!-- the Phaser scene that ties it together -->

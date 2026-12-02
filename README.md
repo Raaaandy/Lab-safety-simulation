@@ -1,6 +1,6 @@
 # B035 Lab Safety Simulator
 
-A browser-based 2D lab safety drill set in room B035, the chemical engineering lab. Walk through the room, follow the safety steps, and respond to a spill, an eye splash and a fire alarm. It is designed to be playable with a keyboard, a screen reader, or read-aloud speech designed for laptop website game.
+A browser-based 2D lab safety drill set in room B035, the chemical engineering lab. Walk through the room, follow the safety steps, and respond to an NaOH spill: a splash on a lab partner, the spill itself, and a fire alarm. It is designed to be playable with a keyboard, a screen reader, or read-aloud speech designed for laptop website game.
 
 **Play online:** [https://raaaandy.github.io/b035-lab-safety-sim/](https://raaaandy.github.io/Lab-safety-simulation/)
 
@@ -24,7 +24,7 @@ There are two versions:
 
 ## Playing with a partner
 
-Two people can play together on two laptops on the same Wi-Fi: one runs `server.py`, and both open the game from it. The first player creates a room and shares its six-character code for the other player to join. Some steps then need both of you, such as containing the spill from both sides and both getting out during the fire alarm. The team shares one score. See [TWO-PLAYER.md](TWO-PLAYER.md) for how to set it up.
+Two people can play together on two laptops on the same Wi-Fi: one runs `server.py`, and both open the game from it. The first player creates a room and shares its six-character code for the other player to join; the code is also shown in the Quick controls window when the game opens, with a Copy button, so Player 1 can hand it over straight away. In the drill, Player 1 looks after Aditi and Player 2 handles the spill, and both of you get out during the fire alarm. The team shares one score **and one health bar**: a wrong answer or a mistake by either player costs both of you. See [TWO-PLAYER.md](TWO-PLAYER.md) for how to set it up.
 
 The online version and a double-clicked `index.html` are always single-player.
 
@@ -43,34 +43,35 @@ At the start, a short tutorial introduces these controls. Object photos appear a
 ## The screen
 
 - **Map** on the left, with the **Latest** bar underneath showing the most recent message. It flashes briefly when something new happens, turns red for urgent steps and violations, and green for successes.
-- **Side panel** on the right with the current task, timer, status, full event log, settings and controls. Use **Download Markdown** or **Download Word** below the event log to save its entries in chronological order, including correct actions, each quiz option's selected/correct status, and every deduction with the score or health before and after. Click **Hide side panel** (top right) to give the map the full width; the current task, score and timer then appear in the Latest bar instead. Click **Show side panel** to bring it back.
+- **Side panel** on the right with the current task, timer, status, full event log, settings and controls. Click **Hide side panel** (top right) to give the map the full width; the current task, score and timer then appear in the Latest bar instead. Click **Show side panel** to bring it back.
+- **Download report.** Under the event log, **Download report (Word)** or **(Markdown)** saves a report of the drill: every mistake (rule broken or wrong answer) with when it happened, the health it cost, your answer, the correct answer and what to do instead, followed by the full event log. It is also offered on the Game over card. Restarting starts a new report, so download it first.
 - **Map zoom.** Use the `+` and `−` controls just below the map to zoom around your player dot. Select the percentage button to reset to the full map.
 - **Browser zoom.** The page layout and map canvas resize with Chrome's normal zoom controls.
 
 ## The drill
 
-Follow the task card on the right. There are 8 steps:
+Follow the task card on the right. The scenario matches the ChemE Lab Simulation Google Form: **Maya accidentally spills concentrated sodium hydroxide (NaOH), and some splashes onto Aditi's forearm and sleeve.** Maya and Aditi are the purple and green circles on the map. The safety questions come right *before* the action they are about. There are 6 steps:
 
 1. Put on PPE at the cubbies by the entrance.
-2. Get acetone from the flammables cabinet.
-3. Dispense it in the fume hood.
-4. Return it to the cabinet.
-5. A spill appears: fetch the spill kit beside the centrifugal pump in the center of the room.
-6. Clean up the spill without walking through it.
-7. Eye splash: reach the eye wash and safety shower by the upper wall, just left of the door, within 10 seconds.
-8. Fire alarm: leave through the nearest exit within 25 seconds.
+2. Collect a bottle of NaOH from the **corrosives cabinet**, next to the fume hoods.
+3. Take it to Maya, beside the centrifugal pump. She drops it and the NaOH spills.
+4. **Spill response.** Two tracks:
+   - **Aditi's track:** go to Aditi (just west of the spill) and press E; she walks to the eye wash + safety shower on her own. Get there within 10 seconds, then she rinses for 15 seconds (in real life, 15 minutes).
+   - **The spill track:** secure the area (stand near the spill, without stepping in it, and press E); find the spill kit beside the centrifugal pump; check the NaOH Safety Data Sheet at the lab computer on the table by the west wall; then clean up the spill without walking through it.
 
-A ring on the map marks your current target: green for normal tasks, red for urgent ones.
+   Playing alone, you do Aditi's track first; the spill track unlocks once she is rinsing, so you can work while she rinses. Two players do both tracks at the same time: Player 1 helps Aditi, then finds the spill kit and passes it to Player 2 (Player 2 may fetch it if Player 1 is still busy with Aditi); Player 2 secures the area, checks the SDS and cleans up.
+5. Report the spill at the lab computer and phone (call EH&S and file the OARS report).
+6. Fire alarm: leave through the nearest exit within 25 seconds. Maya and Aditi also walk to their nearest exit by themselves and disappear once they are out.
+
+A ring on the map marks your current target: green for normal tasks, red for urgent ones. Press E next to Maya or Aditi to hear what they say.
 
 ## Scoring
 
 You start with 100 points and lose 10 for each of these (each counts once):
 - Leaving the entrance area without PPE
-- Dispensing acetone on an open bench
-- Carrying acetone near the steam bench or heat exchanger
 - Walking through the spill
 - Running
-- Missing a timer
+- Missing a timer (10 seconds to get Aditi to the safety shower, or the evacuation)
 
 ## Accessibility features
 
@@ -104,6 +105,7 @@ js/quiz-data.js     the safety questions asked between steps, their answers, and
 js/quiz.js          question gates, the question dialog, and the health penalty for wrong answers
 js/utils.js         small helpers: colours, distances, compass directions
 js/feedback.js      event log, screen reader announcements, read aloud, sounds
+js/report.js        downloadable report (Word / Markdown): each mistake, what to do instead, the event log
 js/render.js        drawing: map, spill, guide ring, side-panel status, end screen
 js/drill.js         what each step does when it starts, and the E key
 js/rules.js         safety rules, timers, evacuation check
@@ -129,10 +131,10 @@ For handoff documentation, see [HANDOFF.md](./HANDOFF.md) (user / non-CSE) or [H
 |---|---|
 | Change the room layout or an object's safety note | `js/data.js` (`WALLS`, `OBJ`, `EXITS`) |
 | Show the map portrait (as in the PDF) instead of landscape | `js/data.js` → set `LANDSCAPE = false` |
-| Change the wording or order of the drill | `js/data.js` (`STEPS`) |
+| Change the wording or order of the drill | `js/data.js` (`STEPS`, and `RESPOND` for the spill response) |
 | Change a safety question, its correct answer, or which step it comes after | `js/quiz-data.js` (`QUIZ`, `QUIZ_GATES`) |
 | Change the health lost per wrong answer | `QUIZ_PENALTY` in `js/quiz-data.js` |
-| Change what pressing E does at a step | `js/drill.js` → `act()` |
+| Change what pressing E does at a step | `js/drill.js` → `act()` (spill response: `actRespond()`, who does what: `goal()`) |
 | Add or change a safety rule | `js/rules.js` → `checkRules()` |
 | Change timers or the 5-second warning | `js/rules.js` → `updateTimer()` |
 | Change what screen readers hear or what is read aloud | `js/feedback.js` |
@@ -142,8 +144,9 @@ For handoff documentation, see [HANDOFF.md](./HANDOFF.md) (user / non-CSE) or [H
 | Change how the map or side panel looks | `js/render.js`, `css/style.css` |
 | Change movement speed or controls | `js/scene.js` → `movePlayer()`, `create()` |
 | Change map zoom behavior | `js/scene.js` → `setMapZoom()`; buttons in `index.html` and `js/main.js` |
-| Change two-player wording | `teamText` in `STEPS` (`js/data.js`); the eyewash wording is in `stepText()` (`js/drill.js`) |
-| Change which steps need both players | `act()` in `js/drill.js` (PPE, spill) and `checkEvacuation()` in `js/rules.js` |
+| Change the shower / rinse times, or where Maya and Aditi stand | `SHOWER_SECS`, `RINSE_SECS`, `ADITI_WALK_SECS`, `MAYA`, `ADITI_HOME`, `ADITI_SHOWER` in `js/data.js` |
+| Change two-player wording | `teamText` in `STEPS` and the `team` lines of `RESPOND` (`js/data.js`) |
+| Change which steps need both players | `goal()` and `actRespond()` in `js/drill.js` (Player 1 = Aditi, then the kit; Player 2 = secure, SDS, clean), PPE and report in `act()`, and `checkEvacuation()` in `js/rules.js` |
 | Change two-player networking (what is synced, connects / disconnects) | `js/net.js` |
 | Change the two-player server | `server.py` |
 
@@ -153,7 +156,7 @@ The coordinates in `js/data.js` are traced from the PDF in its original portrait
 
 ## How it fits together
 
-`scene.js` defines one Phaser scene, `Lab`. The other files each add a group of methods to it (`RenderMethods`, `DrillMethods`, `RuleMethods`, `AwarenessMethods`, `NetMethods`), so inside any of them `this` is the scene. The game state lives in `this.s` (current step, score, spill, timer, violations) and `this.ps` (for each player: PPE, carrying acetone or the spill kit, out of the building). `this.me` is this laptop's player number, which is always 1 in single-player.
+`scene.js` defines one Phaser scene, `Lab`. The other files each add a group of methods to it (`RenderMethods`, `DrillMethods`, `RuleMethods`, `AwarenessMethods`, `NetMethods`), so inside any of them `this` is the scene. The game state lives in `this.s` (current step, progress on the two spill-response tracks `A` and `B`, where Aditi is, the shared health, spill, timer, violations) and `this.ps` (for each player: PPE, carrying NaOH or the spill kit, reported, out of the building). `this.me` is this laptop's player number, which is always 1 in single-player.
 
 Every frame, `update()` in `scene.js` runs:
 
@@ -161,7 +164,8 @@ Every frame, `update()` in `scene.js` runs:
 updateNet()        net.js         two-player only: partner's circle, messages, host snapshot
 movePlayer()       scene.js       keyboard / touch movement
 checkRunning()     rules.js       running (each laptop checks its own player)
-checkRules()       rules.js       PPE, ignition, spill, for every player
+checkRules()       rules.js       PPE, spill, for every player
+updateResponse()   drill.js       Aditi walks to the shower; the rinse starts when you arrive
 updateTimer()      rules.js       countdown and timer violations
 checkEvacuation()  rules.js       has every player reached an exit during the fire alarm?
 warnTimer()        rules.js       5-second warning
@@ -215,21 +219,19 @@ To test accessibility, try the game with a real screen reader (NVDA on Windows, 
 
 ### A. Realistic spill-response procedure
 
-Right now the spill takes two actions: fetch the kit, then press E once at the spill. A real response has more stages, for example: alert people nearby, identify the chemical (check the SDS binder), check your PPE, contain the spill from the edges with absorbent socks, absorb it, bag and label it as hazardous waste, and report it. The actual procedure must be confirmed with the lab manager.
+The spill now has the stages from the Google Form (secure the area, help Aditi to the shower, find the kit, check the SDS, clean up, report). A real response has more detail, for example: containing the spill from the edges with absorbent socks, labelling the waste, and a second person checking the area. The actual procedure must be confirmed with the lab manager.
 
 | Change | Where |
 |---|---|
-| New equipment (SDS binder, hazardous waste bin) | `OBJ` in `js/data.js` |
-| Each stage as its own step | `STEPS` in `js/data.js`, between `kit` and `eyewash` |
-| What pressing E does at each stage | a new `if (st.id === '...')` in `act()` in `js/drill.js` |
-| Making the E prompt appear for the new stages | `actionTarget()` in `js/drill.js` (usually automatic if the step has a `target`) |
-| New things the player carries (e.g. a filled waste bag) | new fields in `this.s` in `create()` (`js/scene.js`), shown in `refreshHUD()` (`js/render.js`) |
-| Mistakes (wiping from the centre outward, skipping the SDS) | `violate()` calls in `act()` or `checkRules()` |
+| New equipment (warning cones, a hazardous waste bin) | `OBJ` in `js/data.js` (the lab computer is the existing west table) |
+| A new stage in the spill response | `RESPOND` in `js/data.js`, `goal()` and `actRespond()` in `js/drill.js`, and a gate name in `QUIZ_GATES` |
+| New things the player carries | new fields in `this.s` / `this.ps` in `create()` (`js/scene.js`), shown in `refreshHUD()` (`js/render.js`) |
+| Mistakes (wiping from the centre outward, skipping the SDS) | `violate()` calls in `actRespond()` or `checkRules()` |
 | Stages that take time ("hold E for 3 seconds") | a counter in `this.s`, increased in `update()` while E is held |
 
 ### Safety questions between steps
 
-The questions come from the ChemE Lab Simulation Google Form. `QUIZ_GATES` in `js/quiz-data.js` lists which questions appear after each drill step (`'start'` is before step 1). While a gate is open the drill is paused. In two-player mode Player 1 and Player 2 each get their own questions, taking turns between steps. The first three joint questions (before step 1) are each shown on only one player's screen, alternating Player 1, Player 2, Player 1, so the pair has to talk them through. A wrong answer costs `QUIZ_PENALTY` (5) health and the player retries; on a joint or `scope:'shared'` question both players lose it, otherwise only the player who answered. Each player has their own health (rule violations cost 10 each). If anyone's health reaches 0 the game is over: a "Game over" card appears and both players (or just you, playing alone) have to restart. Playing alone, you answer Player 1's questions, then Player 2's. The last card shows the resource links and the spill response poster (`assets/spill_response_poster.png`). The answers typed into the free-text reflection questions are not saved anywhere yet.
+The questions come from the ChemE Lab Simulation Google Form. `QUIZ_GATES` in `js/quiz-data.js` lists which questions appear after each drill step or stage of the spill response (`'start'` is before step 1). Each question sits right *before* the action it is about, for example Player 1's "what do you do first?" comes just before they help Aditi, and Player 2's "how do you clean it?" just before they clean. While a gate is open the drill is paused. In two-player mode Player 1 and Player 2 each get their own questions, taking turns. The first three joint questions (before step 1) are each shown on only one player's screen, alternating Player 1, Player 2, Player 1, so the pair has to talk them through. While one player answers, the other sees a bold **Collaborate!** card asking them to talk it over. A wrong answer costs `QUIZ_PENALTY` (5) health and the player retries. **The health bar is shared:** a wrong answer on any question, or a rule violation (10 each) by either player, costs both players. If the shared health reaches 0 the game is over: a "Game over" card appears and both players (or just you, playing alone) have to restart. Playing alone, you answer Player 1's questions, then Player 2's. The last card shows the resource links and the spill response poster (`assets/spill_response_poster.png`). The answers typed into the free-text reflection questions are not saved anywhere yet.
 
 ### Implemented: two-player co-op
 
