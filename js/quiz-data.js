@@ -159,8 +159,8 @@ const QUIZ = {
     answerHint:'Her forearm and lab coat sleeve.'},
 
   // ---------- After the last step: reflection (both players), then the resources ----------
-  r1: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection', lead:'Turn and talk:',
-    prompt:'Think back to the spill scenario. What kinds of barriers exist that make it difficult for someone (such as a wheelchair user or person with low vision) to adequately respond to a spill (e.g. access barriers for using the safety shower, eyewash, spill kit, or exit)?'},
+  r1: {kind:'accessibility-map', scope:'shared', long:true, title:'Find Accessibility Barriers', lead:'Turn and talk:',
+    prompt:'Place two dots on the lab map where you notice an accessibility barrier. For each dot, describe the issue and how it could affect someone using the lab.'},
 
   r2: {kind:'text', scope:'shared', long:true, title:'Chemical Spill Accessibility Reflection', lead:'Turn and talk:',
     prompt:'Would you know what to do if a chemical was spilled on a student in a wheelchair? If a chemical was spilled on a prosthetic?'},

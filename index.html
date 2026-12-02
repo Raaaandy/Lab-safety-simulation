@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>B035 Lab Safety Simulator</title>
+<title>Unit Operations Lab Safety Simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 </head>
 <body>
 <header>
-  <h1>B035 Lab Safety Simulator</h1>
+  <h1>Unit Operations Lab Safety Simulator</h1>
   <p>A walk-through of the chemical engineering lab, one hazard at a time.</p>
   <!-- change color? -->
   <button id="btnPanel" class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel" hidden>Hide side panel</button>
@@ -56,14 +56,6 @@
       <button id="btnZoomReset" type="button" aria-label="Reset map zoom" title="Reset map zoom">100%</button>
       <button id="btnZoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
     </div>
-     <div class="health" role="progressbar" aria-label="Your health"
-       aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-    <span class="health-label">Health</span>
-    <div class="health-track">
-      <div class="health-fill" id="healthFill"></div>
-    </div>
-    <span class="health-value" id="healthValue">100</span>
-  </div>
     <!-- Screen reader announcements. Kept outside the side panel so they still work when the panel is hidden. -->
     <div id="sr" class="sr" role="log" aria-live="polite"></div>
   </div>
@@ -119,7 +111,13 @@
       <span class="stats-caption">Status</span>
       <span class="chip" id="chipPPE">PPE off</span>
       <span class="chip" id="chipCarry">Hands empty</span>
-      <span class="chip" id="chipScore">Score 100</span>
+      <span class="chip health-chip" id="chipScore" role="group" aria-label="Score">
+        <span class="health-label">Score:</span>
+        <span class="health-track" role="progressbar" aria-label="Health score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <span class="health-fill" id="miniHealthFill"></span>
+        </span>
+        <span class="health-value" id="miniHealthValue">100</span>
+      </span>
       <span class="chip" id="chipRole" hidden></span>
     </div>
     <section class="box">

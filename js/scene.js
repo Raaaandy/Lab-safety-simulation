@@ -29,7 +29,7 @@ class Lab extends Phaser.Scene{
     // A / B: progress on the two tracks of the spill response (see drill.js). aditi: where Aditi is. ps: what each player has on or is carrying.
     // health: the team's shared health, kept in both entries so either player number reads the same value
     // (violations cost 10, wrong quiz answers cost 5, and both players always lose it together). gate: the open question gate, or null.
-    this.s = {run:Math.random(), step:0, spill:false, health:{1:100, 2:100}, gate:null, dead:null,
+    this.s = {run:Math.random(), step:0, spill:false, spillContact:{}, health:{1:100, 2:100}, gate:null, dead:null,
               A:0, B:0, started:false, introSaid:false, aditi:{x:ADITI_HOME.x, y:ADITI_HOME.y}, maya:{x:MAYA.x, y:MAYA.y},
               timerFor:null, gateTimer:null, gateQ:[], mistakes:[],   // mistakes: every rule broken / wrong answer, for the report (report.js)
               flags:{}, violations:[], timer:null, t0:this.time.now, runT:0, done:false};

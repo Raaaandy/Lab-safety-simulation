@@ -229,7 +229,67 @@ const QuizMethods = {
       } else {
         this.quizState = {qid, solved:false};
         let field;
-        if(q.kind === 'text'){
+        if(q.kind === 'accessibility-map'){
+          field = mk('div', {className:'accessibility-field'},
+            mk('p', {className:'quiz-preface', textContent:q.lead || ''}),
+            mk('p', {className:'quiz-prompt', textContent:q.prompt}),
+            mk('p', {className:'quiz-instr', textContent:'Choose a marker, then click or tap its location. Keyboard: focus the map, use arrow keys to position the dot (hold Shift to move farther), then press Enter. Add a note for each location.'}));
+          const map = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          map.setAttribute('class', 'accessibility-map'); map.setAttribute('viewBox', `0 0 ${W} ${H}`);
+          map.setAttribute('role', 'img'); map.setAttribute('aria-label', 'Simplified lab floor plan. Select a marker and click a location to place it.');
+          map.setAttribute('tabindex', '0');
+          const svg = (name, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', name); Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v)); map.append(e); return e; };
+          svg('rect',{x:0,y:0,width:W,height:H,fill:'#fff'});
+          svg('rect',{x:TROUGH.x,y:TROUGH.y,width:TROUGH.w,height:TROUGH.h,fill:'var(--trough)'});
+          for(let y=TROUGH.y;y<TROUGH.y+TROUGH.h;y+=7) svg('line',{x1:TROUGH.x,y1:y,x2:TROUGH.x+5,y2:y+7,stroke:'var(--line)','stroke-width':1,opacity:.55});
+          const objectFill={hood:'var(--hood)',flam:'var(--flam)',wash:'var(--wash)',cab:'var(--cab)',hot:'var(--flam)',cold:'var(--cab)',corr:'var(--hood)',cubby:'var(--obj)',bench:'var(--obj)',equip:'var(--obj)',table:'var(--obj)'};
+          const objectStroke={hood:'var(--yellow)',flam:'var(--red)',wash:'var(--green)',cab:'var(--blue)',hot:'var(--red)',corr:'var(--yellow)'};
+          UTILS.forEach(([x,y])=>svg('rect',{x:x-11,y:y-8,width:22,height:16,fill:'none',stroke:'var(--line)','stroke-width':1.5,opacity:.7}));
+          WALLS.forEach(([x,y,w,h])=>svg('rect',{x,y,width:w,height:h,fill:'#30343b'}));
+          OBJ.filter(o=>o.mapVisible!==false).forEach(o=>{
+            svg('rect',{x:o.x,y:o.y,width:o.w,height:o.h,fill:objectFill[o.kind]||'var(--obj)',stroke:objectStroke[o.kind]||'var(--line)','stroke-width':objectStroke[o.kind]?3:1.5});
+            if(o.label){
+              const g=svg('g',{transform:o.h>o.w*1.5?`rotate(-90 ${o.x+o.w/2} ${o.y+o.h/2})`:''});
+              const t=document.createElementNS('http://www.w3.org/2000/svg','text'), lines=o.label.split('\n'), fs=(o.w<30||o.h<20)&&o.h<=o.w*1.5?11:14;
+              t.setAttribute('x',o.x+o.w/2);t.setAttribute('y',o.y+o.h/2);t.setAttribute('fill','var(--ink)');t.setAttribute('font-family','Atkinson Hyperlegible, sans-serif');t.setAttribute('font-size',fs);t.setAttribute('font-weight','bold');t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');
+              lines.forEach((line,j)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','tspan');s.setAttribute('x',o.x+o.w/2);s.setAttribute('dy',j===0?`${-(lines.length-1)*.5}em`:'1em');s.textContent=line;t.append(s);});g.append(t);
+            }
+          });
+          const {x:kitX,y:kitY,w:kitW,h:kitH,label:kitLabel}=KIT_MARKER;
+          svg('rect',{x:kitX,y:kitY,width:kitW,height:kitH,fill:'var(--paper)',stroke:'var(--line)','stroke-width':2});
+          const kitText=svg('text',{x:kitX+kitW/2,y:kitY+kitH/2,fill:'var(--ink)','font-size':13,'font-weight':'bold','text-anchor':'middle','dominant-baseline':'central'});kitText.textContent=kitLabel;
+          const troughLabel=svg('text',{x:TROUGH.x+TROUGH.w/2,y:TROUGH.y+TROUGH.h/2,fill:'var(--ink)','font-size':14,'font-weight':'bold','text-anchor':'middle','dominant-baseline':'central'});troughLabel.textContent=TROUGH.label;
+          const {x:aidX,y:aidY,size:aidSize,box:aidBox}=FIRST_AID;
+          svg('rect',{x:aidX-(aidBox-aidSize)/2,y:aidY-(aidBox-aidSize)/2,width:aidBox,height:aidBox,fill:'var(--paper)',stroke:'var(--red)','stroke-width':2});
+          svg('rect',{x:aidX+aidSize/3,y:aidY,width:aidSize/3,height:aidSize,fill:'var(--red)'});
+          svg('rect',{x:aidX,y:aidY+aidSize/3,width:aidSize,height:aidSize/3,fill:'var(--red)'});
+          EXITS.forEach(e=>svg('path',{d:`M ${e.x-8} ${e.y-6} L ${e.x+8} ${e.y-6} L ${e.x} ${e.y+6} Z`,fill:'var(--green)'}));
+          const dots = [null,null], markers = [0,1].map(i=>svg('g',{class:'accessibility-marker',visibility:'hidden','aria-hidden':'true','pointer-events':'none'}));
+          markers.forEach((g,i)=>{
+            const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('r','18'); c.setAttribute('fill',i?'#8b3fc6':'#c0392b'); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width','5'); g.append(c);
+            const t=document.createElementNS('http://www.w3.org/2000/svg','text'); t.textContent=String(i+1); t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','central'); t.setAttribute('fill','#fff'); t.setAttribute('font-size','22'); t.setAttribute('font-weight','bold'); g.append(t);
+          });
+          let active=0;
+          const choices=mk('div',{className:'accessibility-marker-choices'},...['Place dot 1','Place dot 2'].map((label,i)=>mk('button',{type:'button',textContent:label,'aria-pressed':i===0?'true':'false',onclick:()=>{active=i;choices.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));map.focus();}})));
+          let mapZoom=1;
+          const zoomStatus=mk('span',{className:'accessibility-zoom-status','aria-live':'polite',textContent:'100%'});
+          const setMapZoom=(zoom)=>{mapZoom=Math.max(1,Math.min(3,zoom));const vw=W/mapZoom,vh=H/mapZoom;map.setAttribute('viewBox',`${(W-vw)/2} ${(H-vh)/2} ${vw} ${vh}`);zoomStatus.textContent=`${Math.round(mapZoom*100)}%`;zoomOut.disabled=mapZoom<=1;zoomIn.disabled=mapZoom>=3;};
+          const zoomOut=mk('button',{type:'button',className:'accessibility-zoom-button',textContent:'−','aria-label':'Zoom out',onclick:()=>setMapZoom(mapZoom/1.25)});
+          const zoomIn=mk('button',{type:'button',className:'accessibility-zoom-button',textContent:'+','aria-label':'Zoom in',onclick:()=>setMapZoom(mapZoom*1.25)});
+          zoomOut.disabled=true;
+          const zoomControls=mk('div',{className:'accessibility-map-controls',role:'group','aria-label':'Map zoom controls'},zoomOut,zoomStatus,zoomIn);
+          const updateDot=(x,y)=>{dots[active]=[Math.max(0,Math.min(W,x)),Math.max(0,Math.min(H,y))];markers[active].setAttribute('transform',`translate(${dots[active][0]} ${dots[active][1]})`);markers[active].setAttribute('visibility','visible');};
+          const place=(ev)=>{const ctm=map.getScreenCTM();if(!ctm)return;const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(ctm.inverse());updateDot(p.x,p.y);};
+          map.addEventListener('click',place);
+          map.addEventListener('keydown',ev=>{const step=ev.shiftKey?30:10, p=dots[active]||[W/2,H/2];let [x,y]=p;if(ev.key==='ArrowLeft')x-=step;else if(ev.key==='ArrowRight')x+=step;else if(ev.key==='ArrowUp')y-=step;else if(ev.key==='ArrowDown')y+=step;else if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();updateDot(x,y);return;}else return;ev.preventDefault();updateDot(x,y);});
+          const notes=mk('div',{className:'accessibility-notes'},...['1','2'].map(i=>{
+            const id='accessibilityNote'+i, input=mk('textarea',{id,name:'accessibilityNote',className:'quiz-input',rows:2,maxLength:500,placeholder:`Describe the accessibility issue at dot ${i}…`});
+            return mk('div',{className:'accessibility-note'},mk('label',{htmlFor:id,className:'quiz-prompt',textContent:`Dot ${i} — what is the barrier?`}),input);
+          }));
+          field.append(choices,zoomControls,map,notes); focusEl=choices.querySelector('button');
+          this.quizState={qid,solved:false,mapDots:dots};
+          spoken=[val(q.title),q.prompt,'Place two dots on the map, then describe the barrier at each location.'].join('. ');
+        } else if(q.kind === 'text'){
           const input = mk(q.long ? 'textarea' : 'input', {id:'quizText', name:'ans', className:'quiz-input', autocomplete:'off'});
           if(q.long) input.rows = 5; else input.type = 'text';
           field = mk('div', {}, mk('label', {htmlFor:'quizText', className:'quiz-prompt'},
@@ -300,7 +360,12 @@ const QuizMethods = {
     if(st.solved) return this.quizContinue();
 
     let ok, answer;
-    if(q.kind === 'text'){
+    if(q.kind === 'accessibility-map'){
+      const dots=st.mapDots, notes=[...form.querySelectorAll('textarea[name="accessibilityNote"]')].map(x=>x.value.trim());
+      if(dots.some(p=>!p)) return this.quizNote('Place both dots on the map before submitting.', 'warn');
+      if(notes.some(n=>!n)) return this.quizNote('Write a short note for each dot before submitting.', 'warn');
+      answer=notes.map((n,i)=>`Dot ${i+1} at (${Math.round(dots[i][0])}, ${Math.round(dots[i][1])}): ${n}`).join('\n'); ok=true;
+    } else if(q.kind === 'text'){
       const v = answer = form.elements.ans.value.trim();
       if(!v) return this.quizNote('Please type an answer before submitting.', 'warn');
       ok = q.accept ? q.accept.test(v) : true;
@@ -314,12 +379,17 @@ const QuizMethods = {
 
     if(ok){
       st.solved = true;
-      if(q.kind === 'text') quizAnswers.push({qid:st.qid, pn:this.me, text:answer});   // report.js
+      if(q.kind === 'text' || q.kind === 'accessibility-map') quizAnswers.push({qid:st.qid, pn:this.me, text:answer});   // report.js
       form.querySelectorAll('input,textarea').forEach(i => i.disabled = true);
+      if(q.kind === 'accessibility-map'){
+        form.querySelectorAll('.accessibility-marker-choices button').forEach(b => b.disabled = true);
+        form.querySelector('.accessibility-map').style.pointerEvents = 'none';
+      }
       $('quizSubmit').textContent = 'Continue';
-      const msg = q.accept || q.kind !== 'text' ? 'Correct.' : 'Thanks for your reflection.';
+      const msg = q.kind === 'accessibility-map' ? 'Thanks for documenting the two accessibility barriers.'
+                : q.accept || q.kind !== 'text' ? 'Correct.' : 'Thanks for your reflection.';
       this.quizNote(msg, 'good');
-      if(q.kind !== 'text' || q.accept) log('Correct.', 'good');
+      if((q.kind !== 'text' && q.kind !== 'accessibility-map') || q.accept) log('Correct.', 'good');
       $('quizSubmit').focus();
       return;
     }

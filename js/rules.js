@@ -22,6 +22,19 @@ const RuleMethods = {
     this.checkDeath();   // quiz.js: health 0 = game over
   },
 
+  spillPenalty(pn, lost, detail){
+    const msg = `${this.team() ? pname(pn) : 'You'} ${detail}`;
+    [1, 2].forEach(n => this.s.health[n] = Math.max(0, this.s.health[n] - lost));
+    this.s.violations.push(msg);
+    this.recordMistake({type:'rule',key:'spill',msg:detail,pn,lost,both:this.team()});
+    say(`Spill contact: ${msg} ${this.team() ? `Both players lose ${lost} health.` : `You lose ${lost} health.`}`, 'bad');
+    beep(220, .25);
+    if(pn === this.me) this.cameras.main.shake(180, .004);
+    send({t:'fx', shake:pn !== this.me});
+    this.refreshHUD();
+    this.checkDeath();
+  },
+
   // Running (holding Shift for more than 0.8 s). Checked on each laptop for its own player;
   // the guest reports it to the host, which records the violation.
   checkRunning(dt, running){
@@ -36,15 +49,29 @@ const RuleMethods = {
 
   // Rules for every player present (the partner's position comes from the network)
   checkRules(){
+    const now=this.time.now;
+    this.s.spillContact ||= {};
+    if(!this.s.spill){ this.s.spillContact={}; return; }
     for(const pn of this.players()){
       const q = this.posOf(pn), P = this.ps[pn];
       if(!q) continue;
       // Leaving the entrance area without PPE
       if(!P.ppe && Math.hypot(q.x-STARTS[pn].x, q.y-STARTS[pn].y) > 150)
         this.violate('ppe', 'Entered the work area without PPE.', pn);
-      // Walking through the spill (a 2.5 s grace period after Maya spills it, in case you are standing there)
-      if(this.s.spill && this.time.now - (this.s.spillAt || 0) > 2500 && this.nearSpill(q, 6))
-        this.violate('spill', 'Walked through the spill and tracked it across the floor.', pn);
+      // Charge once on each entry, then every two continuous seconds inside the spill.
+      const inside=now-(this.s.spillAt||0)>2500 && this.nearSpill(q,6), contact=this.s.spillContact[pn];
+      if(!inside){delete this.s.spillContact[pn];continue;}
+      if(!contact){
+        this.s.spillContact[pn]={nextStayAt:now+2000};
+        this.spillPenalty(pn,10,'walked through the spill and tracked it across the floor.');
+        if(this.s.dead)return;
+        continue;
+      }
+      while(now>=contact.nextStayAt && !this.s.dead){
+        contact.nextStayAt+=2000;
+        this.spillPenalty(pn,5,'remained in the spill for another two seconds.');
+      }
+      if(this.s.dead)return;
     }
   },
 
@@ -91,12 +118,11 @@ const RuleMethods = {
   // Update the health bar in the HUD to reflect this laptop's player's health (0-100)
   updateHealthBar(){
     const pct = Math.max(0, Math.min(100, this.s.health[this.me]));   // 100-point max
-    const fill = document.getElementById('healthFill');
-    document.querySelector('.health-label').textContent = this.team() ? 'Team health' : 'Health';   // shared by both players
+    const fill=document.getElementById('miniHealthFill');
     fill.style.width = pct + '%';
     fill.classList.toggle('mid', pct <= 60 && pct > 30);
     fill.classList.toggle('low', pct <= 30);
-    document.getElementById('healthValue').textContent = pct;
-    document.querySelector('.health').setAttribute('aria-valuenow', pct);
+    document.getElementById('miniHealthValue').textContent = pct;
+    document.querySelector('#chipScore .health-track').setAttribute('aria-valuenow', pct);
   }
 };

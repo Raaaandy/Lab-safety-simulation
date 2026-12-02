@@ -117,7 +117,6 @@ const RenderMethods = {
     $('chipPPE').classList.toggle('on', P.ppe);
     $('chipCarry').textContent = P.carry ? 'Carrying NaOH' : (P.kit ? 'Carrying spill kit' : 'Hands empty');
     $('chipCarry').classList.toggle('on', P.carry || P.kit);
-    $('chipScore').textContent = healthText;
     // Two-player status (hidden in single-player)
     const partner = `Room ${NET.room}. You: ${pname(this.me)}. Partner: ${this.team() ? 'connected' : 'not connected'}.`;
     $('chipRole').hidden = !NET.on;
