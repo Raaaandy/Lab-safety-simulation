@@ -32,12 +32,13 @@ The online version and a double-clicked `index.html` are always single-player.
 
 | Action | Keyboard | Touch / mouse |
 |---|---|---|
-| Walk | WASD or arrow keys | Press and hold on the map |
+| Walk | WASD | Press and hold on the map |
 | Interact, or read an object's safety note | E (or Space) | **Interact** button |
 | Describe your surroundings | Q | **Describe** button |
 | Start over | | **Restart** button |
 
 Holding Shift makes you run, but running in the lab costs points.
+Arrow keys are reserved for screen-reader and page navigation, so use WASD to move the player.
 At the start, a short tutorial introduces these controls. Object photos appear at the top of the right panel when you interact with a nearby photographed object. When the side panel is hidden, an open photo sits beside the map without covering it.
 
 ## The screen

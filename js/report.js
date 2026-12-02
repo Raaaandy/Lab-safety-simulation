@@ -139,7 +139,10 @@ function buildReport(sc){
 
   out.push({h:2, text:'Full event log'});
   const mark = c => c === 'good' ? '✓ ' : c === 'bad' ? '✗ ' : c === 'urgent' ? '! ' : '';
-  out.push({ul: eventHistory.length ? eventHistory.map(e => `${fmtTime(e.time)}  ${mark(e.cls)}${oneLine(e.msg)}`) : ['(empty)']});
+  out.push({ul: eventHistory.length ? eventHistory.flatMap(e => [
+    `${fmtTime(e.time)}  ${mark(e.cls)}${oneLine(e.msg)}`,
+    ...(e.details || []).map(detail => `  - ${oneLine(detail)}`),
+  ]) : ['(empty)']});
   return out;
 }
 

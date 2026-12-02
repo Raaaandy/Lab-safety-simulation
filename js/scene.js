@@ -91,7 +91,7 @@ class Lab extends Phaser.Scene{
     this.flash = this.add.rectangle(W/2, H/2, W, H, hex('--red'), 0).setDepth(9);
 
     // Keyboard
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,E,Q,SPACE');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,SHIFT,E,Q,SPACE');
     this.keys.E.on('down', () => this.act());
     this.keys.SPACE.on('down', event => {
       if(document.activeElement.matches('input[type="checkbox"]')) return;
@@ -99,8 +99,6 @@ class Lab extends Phaser.Scene{
       event.preventDefault();
     });
     this.keys.Q.on('down', () => this.describe());
-    this.input.keyboard.addCapture('UP,DOWN,LEFT,RIGHT');
-
     // Touch / mouse: press and hold to walk toward that spot
     this.pointerTarget = null;
     this.input.on('pointerdown', p => this.pointerTarget = {x:p.worldX, y:p.worldY});
@@ -110,7 +108,7 @@ class Lab extends Phaser.Scene{
     $('log').innerHTML = '';
     eventHistory.length = 0; quizAnswers.length = 0;   // report.js: a new drill starts a new report
     if(!NET.on){
-      log('You are at the entrance of B035, top left of the map, next to the cubbies. Arrow keys or WASD to move, E to interact.');
+      log('You are at the entrance of B035, top left of the map, next to the cubbies. Use WASD to move, E to interact, and Q to describe nearby objects. Arrow keys navigate the page.');
     } else {
       log(`Two-player mode. You are ${pname(this.me)}, the blue circle, at the entrance next to the cubbies, top left of the map. ` +
           (peerOnline() ? 'Your partner is the orange circle.' : 'Waiting for your partner to join; you can start on your own.'));
@@ -159,8 +157,8 @@ class Lab extends Phaser.Scene{
   // Keyboard or touch movement. Returns true while the player is running.
   movePlayer(){
     const k = this.keys, p = this.player;
-    let vx = (k.LEFT.isDown || k.A.isDown ? -1 : 0) + (k.RIGHT.isDown || k.D.isDown ? 1 : 0);
-    let vy = (k.UP.isDown || k.W.isDown ? -1 : 0) + (k.DOWN.isDown || k.S.isDown ? 1 : 0);
+    let vx = (k.A.isDown ? -1 : 0) + (k.D.isDown ? 1 : 0);
+    let vy = (k.W.isDown ? -1 : 0) + (k.S.isDown ? 1 : 0);
     if(!vx && !vy && this.pointerTarget){
       const dx = this.pointerTarget.x - p.x, dy = this.pointerTarget.y - p.y;
       if(Math.hypot(dx, dy) > 6){ vx = dx; vy = dy; }

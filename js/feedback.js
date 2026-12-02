@@ -49,8 +49,8 @@ function appendEventMessage(container, msg, cls){
   container.append(document.createTextNode(msg));
 }
 
-function log(msg, cls){
-  eventHistory.push({time:Date.now(), msg, cls});
+function log(msg, cls, details=[]){
+  eventHistory.push({time:Date.now(), msg, cls, details});
   const li = document.createElement('li');
   if(cls) li.classList.add(cls);
   appendEventMessage(li, msg, cls);

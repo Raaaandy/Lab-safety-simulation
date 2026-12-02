@@ -39,7 +39,7 @@
     <button id="btnCopyRoom" type="button">Copy code</button>
     <span id="copyStatus" role="status" aria-live="polite"></span>
   </p>
-  <p><kbd>WASD</kbd> or <kbd>←↑→↓</kbd> to move. Press <kbd>E</kbd> to interact or read a safety note, and <kbd>Q</kbd> to hear about nearby objects.</p>
+  <p>Use <kbd>WASD</kbd> to move. Arrow keys are reserved for screen-reader and page navigation. Press <kbd>E</kbd> to interact or read a safety note, and <kbd>Q</kbd> to hear about nearby objects.</p>
   <p>On a touch screen, press and hold the map to walk. The Interact and Describe buttons are available in the Nearby panel.</p>
   <button id="btnTutorialStart" type="button">Start simulation</button>
 </dialog>
@@ -50,7 +50,7 @@
       <div class="latest-label">Latest</div>
       <p class="latest-msg" id="latestMsg">Loading…</p>
     </section>
-    <div id="game" tabindex="0" aria-label="Lab floor plan. Use arrow keys or WASD to move, E to interact, Q to describe your surroundings."></div>
+    <div id="game" tabindex="0" aria-label="Lab floor plan. Use WASD to move, E to interact, Q to describe your surroundings. Arrow keys navigate the page."></div>
     <div class="map-zoom" role="group" aria-label="Map zoom controls">
       <button id="btnZoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
       <button id="btnZoomReset" type="button" aria-label="Reset map zoom" title="Reset map zoom">100%</button>
@@ -82,7 +82,7 @@
   <section class="box">
     <h2>Controls</h2>
     <ul class="keys">
-      <li><kbd>←↑→↓</kbd> or <kbd>WASD</kbd> walk; hold <kbd>Shift</kbd> to run (don’t)</li>
+      <li><kbd>WASD</kbd> walk; arrow keys navigate the page; hold <kbd>Shift</kbd> to run (don’t)</li>
       <li><kbd>E</kbd> interact or read an object’s safety note</li>
       <li><kbd>Q</kbd> describe the three nearest objects</li>
       <li>Touch: press and hold on the plan to walk toward that spot</li>
@@ -157,7 +157,6 @@
 <script src="js/quiz-data.js"></script>  <!-- the safety questions asked between steps, and where they appear -->
 <script src="js/utils.js"></script>      <!-- small helpers -->
 <script src="js/feedback.js"></script>   <!-- event log, screen reader, read aloud, sounds -->
-<script src="js/event-export.js"></script> <!-- download the event log -->
 <script src="js/render.js"></script>     <!-- drawing the map, spill, side panel, end screen -->
 <script src="js/drill.js"></script>      <!-- what each step does, the E key -->
 <script src="js/rules.js"></script>      <!-- safety rules, timers, evacuation -->
