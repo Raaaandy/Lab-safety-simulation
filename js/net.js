@@ -132,8 +132,8 @@ const NetMethods = {
     else if(m.t === 'fx'){ beep(220, .25); if(m.shake) this.cameras.main.shake(180, .004); }
     else if(m.t === 'act' && !this.guest) this.act(this.other, {x:m.x, y:m.y});
     else if(m.t === 'run' && !this.guest) this.violate(m.key, m.msg, this.other);
-    else if(m.t === 'quizok' && !this.guest) this.quizOk(this.other, m.qid);
-    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid, m.answer);
+    else if(m.t === 'quizok' && !this.guest) this.quizOk(this.other, m.qid, m.summary, m.details);
+    else if(m.t === 'quizwrong' && !this.guest) this.quizWrong(this.other, m.qid, m.answer, m.summary, m.details);
     else if(m.t === 'restart'){
       if('speechSynthesis' in window) speechSynthesis.cancel();
       lastSpoken = '';

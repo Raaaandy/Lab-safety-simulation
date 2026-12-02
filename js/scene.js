@@ -94,6 +94,7 @@ class Lab extends Phaser.Scene{
     this.keys = this.input.keyboard.addKeys('W,A,S,D,SHIFT,E,Q,SPACE');
     this.keys.E.on('down', () => this.act());
     this.keys.SPACE.on('down', event => {
+      if(!$('quiz').hidden || event.ctrlKey || event.altKey || event.metaKey) return;
       if(document.activeElement.matches('input[type="checkbox"]')) return;
       this.act();
       event.preventDefault();
