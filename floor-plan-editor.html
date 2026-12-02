@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>实验室平面图编辑器</title>
+<title>Lab Floor Plan Editor</title>
 <style>
   * { box-sizing: border-box }
   body { margin: 0; padding: 24px; background: #eef2f5; color: #142537; font: 15px system-ui, sans-serif }
@@ -25,29 +25,29 @@
   @media (max-width: 780px) { body { padding: 12px } .layout { grid-template-columns: 1fr } }
 </style>
 <main>
-  <h1>实验室平面图编辑器</h1>
-  <p>拖动物件调整位置，双击物件直接改字。调整好后导出 JSON，把文件发回这个对话。</p>
+  <h1>Lab Floor Plan Editor</h1>
+  <p>Drag objects to reposition them, or double-click an object to edit its label. When finished, export the JSON file and share it here.</p>
   <div class="layout">
-    <svg id="map" role="img" aria-label="可调整的实验室平面图"></svg>
+    <svg id="map" role="img" aria-label="Editable lab floor plan"></svg>
     <aside>
-      <label>物件 <select id="items"></select></label>
+      <label>Object <select id="items"></select></label>
       <div class="fields">
         <label>X <input id="x" type="number" step="1"></label>
         <label>Y <input id="y" type="number" step="1"></label>
-        <label>宽 <input id="w" type="number" min="1" step="1"></label>
-        <label>高 <input id="h" type="number" min="1" step="1"></label>
+        <label>Width <input id="w" type="number" min="1" step="1"></label>
+        <label>Height <input id="h" type="number" min="1" step="1"></label>
       </div>
-      <label>形状 <select id="shape">
-        <option value="rectangle">矩形</option>
-        <option value="rounded">圆角矩形</option>
-        <option value="ellipse">圆形 / 椭圆</option>
+      <label>Shape <select id="shape">
+        <option value="rectangle">Rectangle</option>
+        <option value="rounded">Rounded rectangle</option>
+        <option value="ellipse">Circle / ellipse</option>
       </select></label>
-      <label>标记直径 <input id="diameter" type="number" min="1" step="1"></label>
-      <label>图中文字 <input id="caption" type="text"></label>
-      <button id="copy">复制选中</button>
-      <button id="delete">删除选中</button>
-      <button id="undo" disabled>撤销</button>
-      <button id="export">导出改动</button>
+      <label>Marker diameter <input id="diameter" type="number" min="1" step="1"></label>
+      <label>Map label <input id="caption" type="text"></label>
+      <button id="copy">Duplicate selected</button>
+      <button id="delete">Delete selected</button>
+      <button id="undo" disabled>Undo</button>
+      <button id="export">Export changes</button>
       <div id="status" role="status"></div>
     </aside>
   </div>
@@ -85,7 +85,7 @@
   });
 
   add('TROUGH', TROUGH.label, TROUGH, '#dcecf1', {caption: TROUGH.label});
-  UTILS.forEach(([x, y, diameter], i) => add(`UTILS:${i}`, `设施盒 ${i + 1}`,
+  UTILS.forEach(([x, y, diameter], i) => add(`UTILS:${i}`, `Utility box ${i + 1}`,
     {x, y}, 'none', {shape: diameter ? 'ellipse' : 'rectangle',
       radius: (diameter ?? 16) / 2, utility: true}));
   const colors = {hood:'#ffe5a0', corr:'#ffe5a0', flam:'#f4c8bf', hot:'#f4c8bf',
@@ -94,14 +94,14 @@
     object, colors[object.kind] || '#e5eaf0', {
       caption: object.label, hidden: object.mapVisible === false
     }));
-  add('KIT_MARKER', 'Spill Kit（地图标记）', KIT_MARKER, '#fff', {caption: KIT_MARKER.label});
-  indexed(WALLS, 'WALLS', '墙段', '#24384b', true);
-  indexed(EXITS, 'EXITS', '出口', '#208467');
+  add('KIT_MARKER', 'Spill Kit (map marker)', KIT_MARKER, '#fff', {caption: KIT_MARKER.label});
+  indexed(WALLS, 'WALLS', 'Wall segment', '#24384b', true);
+  indexed(EXITS, 'EXITS', 'Exit', '#208467');
   add('FIRST_AID', 'First Aid', FIRST_AID, '#b8263a', {caption: '✚'});
   add('SPILL', 'Spill', SPILL, '#257bb6', {radius: SPILL.r, caption: 'Spill'});
   for (const [id, name, point] of [
     ['START', 'P1', START], ['START2', 'P2', START2], ['MAYA', 'Maya', MAYA],
-    ['ADITI_HOME', 'Aditi', ADITI_HOME], ['ADITI_SHOWER', 'Aditi 淋洗点', ADITI_SHOWER]
+    ['ADITI_HOME', 'Aditi', ADITI_HOME], ['ADITI_SHOWER', 'Aditi rinse location', ADITI_SHOWER]
   ]) add(id, name, point, '#635291', {caption: name});
 
   function svgElement(tag, attrs) {
@@ -165,7 +165,7 @@
     diameter.value = selected?.appearance.diameter ?? '';
     undo.disabled = history.length === 0;
     const edits = changes();
-    status.textContent = `已修改 ${edits.filter(edit => edit.op === 'update').length}，复制 ${edits.filter(edit => edit.op === 'copy').length}，删除 ${edits.filter(edit => edit.op === 'delete').length}`;
+    status.textContent = `${edits.filter(edit => edit.op === 'update').length} updated, ${edits.filter(edit => edit.op === 'copy').length} copied, ${edits.filter(edit => edit.op === 'delete').length} deleted`;
   }
   const differs = (a, b) => Object.keys(a).some(key => a[key] !== b[key]);
   function changes() {
@@ -236,7 +236,7 @@
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'inline-caption';
-    input.setAttribute('aria-label', '修改图中文字');
+    input.setAttribute('aria-label', 'Edit map label');
     const initial = item.appearance.caption.replace(/\n/g, ' ');
     input.value = initial;
     editor.append(input);
@@ -297,7 +297,7 @@
     const original = selected;
     const number = nextCopy++;
     const item = {...original, id: `copy:${number}`, source: original.source || original.id,
-      name: `${original.name}（副本 ${number}）`, label: null, position: {...original.position}};
+      name: `${original.name} (copy ${number})`, label: null, position: {...original.position}};
     const {x, y, w = 0, h = 0} = item.position;
     update(item, {x: clamp(x + 18, W - w), y: clamp(y + 18, H - h)});
     items.push(item);
