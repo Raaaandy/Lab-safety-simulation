@@ -140,8 +140,8 @@ main.panel-hidden.panel-photo>#objPicBox #objPic{max-height:calc(100vh - 15rem)}
   animation:urgentPulse 1s ease-in-out infinite alternate}
 .latest.urgent .latest-task,.latest.urgent .latest-msg{padding-right:3rem}
 .latest.good,.latest.bad{border-left-width:8px}
-.latest-label{font-size:.8rem;font-weight:700;color:var(--muted)}
-.latest-msg{margin:.1rem 0 0;font-size:1.15rem;font-weight:700;line-height:1.35}
+.latest-label{margin:0;font-size:1rem;font-weight:700}
+.latest-msg{margin:.1rem 0 0;font-size:1.15rem;font-weight:400;line-height:1.35}
 .latest.good .latest-msg,.latest.bad .latest-msg{color:#000}
 .latest-task{font-size:.95rem;padding-bottom:.4rem;margin-bottom:.4rem;border-bottom:1px solid color-mix(in srgb,var(--line) 20%,transparent)}
 .latest-task .t-timer{font-weight:700;color:var(--red);margin-left:.4rem;font-variant-numeric:tabular-nums}
