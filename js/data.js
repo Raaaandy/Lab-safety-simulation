@@ -23,6 +23,7 @@ const OBJ = [
   {id:'hood',label:'Fume Hoods',x:254,y:26,w:99,h:52,kind:'hood', alt:'Empty white fume hood with the window partly open.', pic:'assets/fume_hood.jpeg', note:'Work with volatile or toxic chemicals here, sash lowered to the marked height.'},
   {id:'pdpump',label:'PD Pump',x:416,y:26,w:90,h:46,kind:'equip',note:'Positive displacement pump. Never run against a closed outlet valve.'},
   {id:'benchT',label:'Bench',x:520,y:26,w:75,h:52,kind:'bench',note:'Open bench. No volatile solvent dispensing here.'},
+  {id:'pigmats',label:'Pig Mats',x:530,y:80,w:55,h:18,kind:'cab',note:'Pig mats are stored between the cubbies and the positive displacement pump for absorbing liquid spills.'},
   {id:'cubbyA',label:'Cubbies',x:650,y:26,w:60,h:55,kind:'cubby', note:'Store your backpack here before collecting PPE at the Blue Cabinet.'},
   {id:'cubbyB',label:'Cubbies',x:680,y:85,w:60,h:58,kind:'cubby', note:'Store your backpack here before collecting PPE at the Blue Cabinet.'},
   {id:'flamTop',label:'',x:185,y:145,w:92,h:20,kind:'equip',note:'Storage shelf.'},
