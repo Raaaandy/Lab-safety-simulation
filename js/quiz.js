@@ -212,9 +212,12 @@ const QuizMethods = {
       const who = this.team() ? pname(this.other) : 'your partner';
       $('quizTitle').textContent = `Waiting for ${who}`;
       const msg = `${who} is answering a question on their screen. Ask them to read it out, and talk it over; the drill continues once they are done.`;
+      // If their question has an ALERT (like the NaOH spill), show it here too so both players see what just happened
+      const theirQ = this.s.gate && QUIZ[((this.s.gate.pending || {})[this.other] || [])[0]];
+      if(theirQ && theirQ.alert) body.append(mk('p', {className:'quiz-alert', role:'alert', textContent:val(theirQ.alert)}));
       body.append(mk('p', {className:'quiz-text'}, mk('strong', {textContent:'Collaborate! '}), msg));
       this.quizState = null;
-      focusEl = $('quizCard'); spoken = `Waiting for ${who}. Collaborate! ${msg}`;
+      focusEl = $('quizCard'); spoken = `${theirQ && theirQ.alert ? val(theirQ.alert) + '. ' : ''}Waiting for ${who}. Collaborate! ${msg}`;
     } else {
       const q = QUIZ[qid];
       $('quizTitle').textContent = val(q.title);
@@ -222,6 +225,7 @@ const QuizMethods = {
       form.addEventListener('submit', ev => { ev.preventDefault(); this.submitQuiz(); });
 
       const link = q.link && mk('p', {id:'quizLink', className:'quiz-text'}, extLink(q.link.href, q.link.text));
+      if(q.alert) form.append(mk('p', {className:'quiz-alert', role:'alert', textContent:val(q.alert)}));   // e.g. "ALERT: Maya spills NaOH..."
       if(q.preface && q.kind !== 'info') form.append(mk('p', {id:'quizPreface', className:'quiz-text quiz-preface', textContent: val(q.preface)}));
 
       if(q.kind === 'info'){
@@ -335,6 +339,9 @@ const QuizMethods = {
       form.append(feedback, submit);
       body.append(form);
     }
+
+    // The ALERT (if the question has one) is read out first
+    if(qid && QUIZ[qid].alert) spoken = val(QUIZ[qid].alert) + '. ' + spoken;
 
     // Photo description: first in the dialog's reading order, as the dialog's description, and spoken first
     if(photo){

@@ -73,12 +73,26 @@ const RenderMethods = {
     if(this.player) this.children.bringToTop(this.player);
   },
 
+  // The NaOH puddle. When the spill starts it FORMS: it spreads out from a small spot over about a second.
   drawSpill(){
+    if(!this.s.spill){                       // no spill (or it was cleaned up): clear it
+      if(this.spillTween){ this.spillTween.stop(); this.spillTween = null; }
+      this.spillG.clear(); this.spillOn = false;
+      return;
+    }
+    if(this.spillOn) return;                 // already drawn (or still growing)
+    this.spillOn = true;
+    this.spillTween = this.tweens.addCounter({from:.05, to:1, duration:900, ease:'Sine.easeOut',
+      onUpdate:t => this.paintSpill(t.getValue()),
+      onComplete:() => { this.spillTween = null; this.paintSpill(1); }});
+  },
+
+  // Draw the puddle at size k (0 to 1)
+  paintSpill(k){
     const g = this.spillG; g.clear();
-    if(!this.s.spill) return;
     g.fillStyle(0x6FB7E8, .75);
-    g.fillCircle(SPILL.x, SPILL.y, SPILL.r); g.fillCircle(SPILL.x+18, SPILL.y+10, 13); g.fillCircle(SPILL.x-16, SPILL.y+12, 10);
-    g.lineStyle(2, hex('--yellow'), 1).strokeCircle(SPILL.x, SPILL.y, SPILL.r+8);
+    g.fillCircle(SPILL.x, SPILL.y, SPILL.r*k); g.fillCircle(SPILL.x+18*k, SPILL.y+10*k, 13*k); g.fillCircle(SPILL.x-16*k, SPILL.y+12*k, 10*k);
+    g.lineStyle(2, hex('--yellow'), 1).strokeCircle(SPILL.x, SPILL.y, (SPILL.r+8)*k);
   },
 
   // Pulsing ring around the current target (green, or red for urgent steps)
@@ -146,14 +160,19 @@ const RenderMethods = {
 
   // Countdown shown on the task card (hidden from screen readers; they get a 5-second warning instead)
   showTimer(){
-    const lt = $('latestTimer');
-    const active = Number.isFinite(this.s.timer) && !this.s.done && !this.s.dead && !!this.step;
+    const lt = $('latestTimer'), s = this.s;
+    const kit = Number.isFinite(s.kitTimer), main = Number.isFinite(s.timer);
+    const active = (main || kit) && !s.done && !s.dead && !!this.step;
     if(!active){ $('sign').hidden = true; $('timer').hidden = true; if(lt) lt.textContent = ''; return; }
+    const fmt = v => Math.max(0, v).toFixed(1) + ' s';
+    // One timer: just the time. Two at once (the rinse keeps running while you get the spill kit): label each one.
+    const label = {shower:'Shower', rinse:'Rinse'}[s.timerFor] || 'Time';
+    const text = main && kit ? `${label} ${fmt(s.timer)} \u00B7 Spill kit ${fmt(s.kitTimer)}`
+               : kit ? `Spill kit: ${fmt(s.kitTimer)}` : fmt(s.timer);
     $('sign').hidden = false;
-    const text = Math.max(0, this.s.timer).toFixed(1) + ' s';
-    sign.hidden = false;
-    timer.hidden = false;
-    timer.textContent = text;
+    $('timer').hidden = false;
+    $('timer').textContent = text;
+    if(lt) lt.textContent = text;
   },
 
   showEndScreen(secs){

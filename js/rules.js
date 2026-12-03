@@ -77,8 +77,10 @@ const RuleMethods = {
 
   // Count down timed stages (host / single player).
   // Shower stage: 10 s to get to the safety shower with Aditi, a violation if late. Rinse stage: 15 s countdown, no penalty.
+  // Spill kit stage: 10 s to get the kit (its own timer, running alongside the rinse), a violation if late.
   // Evacuation: 25 s.
   updateTimer(dt){
+    this.updateKitTimer(dt);
     if(this.s.timer === null) return;
     this.s.timer -= dt;
     if(this.s.timer > 0) return;
@@ -90,10 +92,25 @@ const RuleMethods = {
     else this.violate('timer-' + st.id, 'Too slow to evacuate.', this.me);
   },
 
+  // The spill kit timer: if it runs out before anyone has the kit, -10 health once (it keeps showing 0.0 s until the kit is fetched)
+  updateKitTimer(dt){
+    const s = this.s;
+    if(!Number.isFinite(s.kitTimer)) return;
+    s.kitTimer -= dt;
+    if(s.kitTimer > 0 || s.kitFailed) return;
+    s.kitFailed = true;
+    // Whoever was allowed to fetch it: Player 1 once Aditi is rinsing, otherwise Player 2 (alone, it is you)
+    this.violate('timer-kit', 'Took more than 10 s to get the spill kit.', this.team() ? (s.A >= 2 ? 1 : 2) : this.me);
+  },
+
   // 5-second warning (both laptops; screen readers don't get the visual countdown)
   warnTimer(){
-    if(this.s.timer === null || this.s.warned || this.s.timer > 5 || this.s.timer <= 0) return;
-    this.s.warned = true; announce('5 seconds left.'); speakText('5 seconds left.');
+    const s = this.s;
+    if(Number.isFinite(s.kitTimer) && !s.kitWarned && s.kitTimer <= 5 && s.kitTimer > 0){
+      s.kitWarned = true; announce('Spill kit: 5 seconds left.'); speakText('Spill kit: 5 seconds left.');
+    }
+    if(s.timer === null || s.warned || s.timer > 5 || s.timer <= 0) return;
+    s.warned = true; announce('5 seconds left.'); speakText('5 seconds left.');
   },
 
   // During the fire alarm: has every player reached an exit?

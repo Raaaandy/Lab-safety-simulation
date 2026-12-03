@@ -94,6 +94,7 @@ const DrillMethods = {
   trackDone(key, msg){
     const s = this.s;
     if(msg) say(msg, 'good');
+    if(s.B !== 1) s.kitTimer = null;                    // the kit timer only runs while the kit is still to be fetched
     const queue = ['after:' + key];
     if(s.A >= 3 && s.B >= 5){ s.step++; queue.push('after:respond'); }
     s.gateQ = queue;
@@ -111,6 +112,11 @@ const DrillMethods = {
       if(s.timerFor !== key){ s.timer = key === 'shower' ? SHOWER_SECS : RINSE_SECS; s.timerFor = key; s.timerFailed = false; s.warned = false; }
       else if(s.timer === null && s.gateTimer != null) s.timer = s.gateTimer;   // back from a question gate: carry on where we were
     } else if(s.timerFor){ s.timer = null; s.timerFor = null; }
+    // The spill kit stage has its own 10-second timer (KIT_SECS). It runs at the same time as the rinse, so it is separate from s.timer.
+    // It starts once, when the kit stage begins (after the question before it), and a question gate pauses it like every timer.
+    if(s.B === 1){
+      if(s.kitTimer == null && !s.kitStarted){ s.kitTimer = KIT_SECS; s.kitStarted = true; s.kitFailed = false; s.kitWarned = false; }
+    } else if(s.kitTimer != null) s.kitTimer = null;
     if(!s.introSaid){ s.introSaid = true; say(RESPOND.intro, 'urgent'); }
     (pns || this.players()).forEach(pn => say(this.respondText(pn), 'urgent', pn));
     this.refreshHUD();
@@ -288,14 +294,19 @@ const DrillMethods = {
         break;
       case 'give':
         if(this.nearMaya(pos)){
+          if(this.s.spilling) return;                 // Maya is already spilling it: wait for the puddle to form
           if(P.carry){
             if(this.nearSpill(pos, 10)) return say('Step back a little, south of Maya, before you hand her the bottle.', null, pn);
             [1, 2].forEach(n => this.ps[n].carry = false);
-            say('Maya takes the bottle, loses her grip and the NaOH spills!');
-            // The spill and the story appear now, before the first questions about it (they open right after this step)
-            this.s.started = true; this.s.spill = true; this.s.spillAt = this.time.now; this.drawSpill(); beep(660, .12, 2);
+            // The spill happens: the ALERT, and the puddle FORMS on the map (render.js drawSpill). Wait about 2 seconds so the
+            // players can watch it form before the first question about it opens over the map (QUIZ_GATES 'after:give').
+            this.s.spilling = true;
+            this.s.started = true; this.s.spill = true; this.s.spillAt = this.time.now; this.drawSpill();
+            beep(660, .12, 2); this.cameras.main.shake(200, .003);
+            say('ALERT: Maya spills NaOH and it lands on Aditi\u2019s arm and sleeve.', 'urgent');
             this.s.introSaid = true; say(RESPOND.intro, 'urgent');
-            return this.advance();
+            this.time.delayedCall(2000, () => this.advance());
+            return;
           }
           return say(`${pname(3-pn)} has the NaOH. They need to bring it to Maya.`, null, pn);
         }

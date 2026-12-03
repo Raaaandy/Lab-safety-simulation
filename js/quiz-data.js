@@ -13,6 +13,8 @@
 //   preface  (optional) text shown above the question
 //   prompt   the question
 //   lead     (optional) a short bold phrase shown just before the prompt, e.g. 'Turn and talk:'
+//   alert    (optional) a red, bold alert box at the very top of the card, e.g. 'ALERT: Maya spills NaOH...'. The other player's
+//            "waiting" card shows it too.
 //   link     (optional) {text, href} shown under the prompt
 //   options  the answer choices, in the order they appear on the form
 //   correct  index (single) or list of indexes (multi) of the right options, counting from 0
@@ -66,6 +68,7 @@ const QUIZ = {
     link:SOP_LINK},
 
   j3: {kind:'single', scope:'shared', title:'Chemical Spills - Scenario',
+    alert:'ALERT: Maya spills NaOH and it lands on Aditi\u2019s arm and sleeve.',
     prompt:'Maya accidentally spills a concentrated Sodium Hydroxide (NaOH) solution in the lab. Some of the corrosive base splashes onto Aditi\u2019s forearm and lab coat sleeve, and a puddle forms on the floor. Aditi is still able to communicate and help. \n\nWhat should happen next?',
     options:[
       'Both players work together to clean up the floor spill first so no one slips, and then together help Aditi rinse off at the safety shower.',
@@ -114,7 +117,7 @@ const QUIZ = {
   // ---------- Player 2 ----------
   p2q1: {kind:'single', scope:'solo', title:'Chemical Spill - Player 2',
     preface:'Discuss each question with your partner! Work together to answer the questions below on each of your screens.',
-    prompt:'You are near the lab entrance. You can see the spill on the floor. Another student is about to walk into the area, but you cannot see whether Aditi was exposed. What should you do first?',
+    prompt:'You can see the spill on the floor. Another student is about to walk into the area, but you cannot see whether Aditi was exposed. What should you do first?',
     options:[
       'Immediately use the spill kit to clean the floor and pour water onto the spill to make it easier to clean.',
       'Walk toward Aditi to check whether she needs help, and ask others come to assist.',
@@ -188,15 +191,16 @@ const QUIZ = {
 // named after the stage just finished: after:aditi, after:shower, after:rinse, after:secure, after:fetch, after:kit, after:sds,
 // after:clean, and after:respond (both tracks done). See drill.js.
 const QUIZ_GATES = {
-  // Before step 1. The joint questions alternate between the two players' screens: Player 1, Player 2, Player 1.
+  // Before step 1. The joint questions alternate between the two players' screens: Player 1, Player 2, then both read the scenario.
   'start':          {both:['i-spills'],     next:'start:j1'},
   'start:j1':       {P1:['j1'],             next:'start:j2'},
   'start:j2':       {P2:['j2'],             next:'start:scenario'},
-  'start:scenario': {both:['i-scenario'],   next:'start:j3'},
-  'start:j3':       {P1:['j3']},
+  'start:scenario': {both:['i-scenario']},
 
-  // Then: PPE, fetch the NaOH, give it to Maya (she spills it). Then each question comes before its action:
-  'after:give':    {P1:['p1q1'], P2:['p2q1']},          // what to do first -> P1 helps Aditi to the shower, P2 secures the area
+  // Then: PPE, fetch the NaOH, give it to Maya. She spills it: the ALERT appears, the puddle forms on the map, and THEN
+  // "What should happen next?" (j3, Player 1's screen) is asked, followed by each player's first question.
+  'after:give':    {P1:['j3'], next:'after:give:q'},
+  'after:give:q':  {P1:['p1q1'], P2:['p2q1']},          // what to do first -> P1 helps Aditi to the shower, P2 secures the area
   'after:secure':  {P1:['p1q2']},                       // PPE + the spill kit -> P1 finds the kit and passes it to P2
   'after:kit':     {P2:['p2q2']},                       // conditions before cleaning -> P2 checks the SDS
   'after:sds':     {P2:['p2q3']},                       // how to clean -> P2 cleans up with the kit

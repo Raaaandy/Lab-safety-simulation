@@ -80,6 +80,7 @@ const ADITI_HOME = {x:240, y:483};    // Aditi starts west of the spill spot, in
 const ADITI_SHOWER = {x:665, y:830};  // where Aditi stands to rinse: beside the existing eye wash + safety shower
 const ADITI_WALK_SECS = 8;            // Aditi walks to the shower in this many seconds (the player has SHOWER_SECS)
 const SHOWER_SECS = 10;               // seconds to get to the safety shower with Aditi before it counts as a violation
+const KIT_SECS = 10;                  // seconds to get the spill kit once the kit stage starts (runs alongside the rinse), then it counts as a violation
 const RINSE_SECS = 15;                // the rinse. Really 15 minutes; sped up so it fits in a drill
 const NPC_EVAC_SPEED = 100;           // pixels per second: how fast Maya and Aditi walk to the nearest exit when the fire alarm sounds
 
@@ -168,10 +169,10 @@ const RESPOND = {
          team:'Player 1: stay with Aditi while she rinses under the safety shower. In real life it is 15 minutes; here it is sped up.'},
   secure:{solo:'Secure the area: stand near the spill, without stepping in it, and press E to set up a warning, keep others away and notify your supervisor.',
           team:'Player 2: secure the area: stand near the spill, without stepping in it, and press E to set up a warning, keep others away and notify your supervisor.'},
-  kit:{solo:'Fetch the spill kit beside the drain trough. Don’t walk through the spill.',
-       team:'Player 1: find the spill kit beside the drain trough, then bring it to Player 2. Don’t walk through the spill.'},
-  kit2:{team:'Player 1 is busy with Aditi, so fetch the spill kit beside the drain trough yourself. Don’t walk through the spill.'},
-  waitkit:{team:'Player 1 is finishing with Aditi and will bring you the spill kit. Wait for them.'},
+  kit:{solo:'Get to the spill kit beside the drain trough within 10 seconds, and press E. Don’t walk through the spill.',
+       team:'Player 1: get to the spill kit beside the drain trough within 10 seconds, press E, then bring it to Player 2. Don’t walk through the spill.'},
+  kit2:{team:'Player 1 is busy with Aditi, so get to the spill kit beside the drain trough yourself within 10 seconds, and press E. Don’t walk through the spill.'},
+  waitkit:{team:'Player 1 is finishing with Aditi and has 10 seconds to get the spill kit and bring it to you. Wait for them.'},
   handoff:{team:'Player 1: bring the spill kit to Player 2 and press E when you are next to them.'},
   receive:{team:'Player 2: meet Player 1 and press E to take the spill kit.'},
   sds:{solo:'Before cleaning, look up the NaOH Safety Data Sheet (SDS) at the computer beside the Steam Bench and confirm with your supervisor that the spill is safe to clean.',

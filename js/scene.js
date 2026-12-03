@@ -32,9 +32,11 @@ class Lab extends Phaser.Scene{
     this.s = {run:Math.random(), step:0, spill:false, spillContact:{}, health:{1:100, 2:100}, gate:null, dead:null,
               A:0, B:0, started:false, introSaid:false, aditi:{x:ADITI_HOME.x, y:ADITI_HOME.y}, maya:{x:MAYA.x, y:MAYA.y},
               timerFor:null, gateTimer:null, gateQ:[], mistakes:[],   // mistakes: every rule broken / wrong answer, for the report (report.js)
+              kitTimer:null, kitStarted:false, kitFailed:false, kitWarned:false,   // the spill kit's own 10 s timer (drill.js, rules.js)
               flags:{}, violations:[], timer:null, t0:this.time.now, runT:0, done:false};
     const fresh = () => ({backpackStored:false, ppe:false, carry:false, kit:false, rep:false, out:false});
     this.ps = {1:fresh(), 2:fresh()};
+    this.spillOn = false; this.spillTween = null;   // render.js: the puddle forms (grows) the first time it is drawn
     this.ranSent = {};
 
     // Drawing layers

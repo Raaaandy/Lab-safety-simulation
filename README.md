@@ -55,7 +55,7 @@ Follow the task card on the right. The scenario matches the ChemE Lab Simulation
 
 1. In the simple view, store your backpack at the cubbies by the entrance, then put on PPE at the Blue Cabinet.
 2. Collect a bottle of NaOH from the **Base** cabinet next to the fume hoods in the simple view.
-3. Take it to Maya near the middle of the lab. She drops it and the NaOH spills.
+3. Take it to Maya near the middle of the lab. She drops it: an **ALERT** appears ("Maya spills NaOH and it lands on Aditi's arm and sleeve"), the puddle forms on the map, and then the question "What should happen next?" is asked.
 4. **Spill response.** Two tracks:
    - **Aditi's track:** go to Aditi (just west of the spill) and press E; she walks to the eye wash + safety shower on her own. Get there within 10 seconds, then she rinses for 15 seconds (in real life, 15 minutes).
    - **The spill track:** secure the area (stand near the spill, without stepping in it, and press E); find the spill kit by the drain trough; check the NaOH Safety Data Sheet at the computer beside the Steam Bench in the simple view; then clean up the spill without walking through it.
@@ -72,7 +72,7 @@ You start with 100 points and lose 10 for each of these (each counts once):
 - Leaving the entrance area without PPE
 - Walking through the spill
 - Running
-- Missing a timer (10 seconds to get Aditi to the safety shower, or the evacuation)
+- Missing a timer (10 seconds to get Aditi to the safety shower, 10 seconds to get the spill kit, or the evacuation)
 
 ## Accessibility features
 

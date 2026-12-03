@@ -16,6 +16,7 @@ const RULE_TIPS = {
   run:            'Always walk in the lab. Running causes collisions, falls and spills.',
   runEvac:        'During an evacuation, walk quickly to the nearest exit. Running causes falls and blocks others.',
   'timer-shower': 'Corrosive splashes on skin need the safety shower right away. Get the person there within 10 seconds, remove contaminated clothing, then rinse for 15 minutes and report it.',
+  'timer-kit':    'Know where the spill kit is before you start work. Get it quickly, so the spill can be contained once it is confirmed safe to clean.',
   'timer-evac':   'When the fire alarm sounds, leave right away by the nearest exit. Do not stop for belongings.',
 };
 

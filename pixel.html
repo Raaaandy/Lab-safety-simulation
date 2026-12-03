@@ -137,6 +137,7 @@ const MAYA = {x:296, y:528};          // Maya stands just south of the spill spo
 const ADITI_HOME = {x:240, y:483};    // Aditi starts west of the spill spot, in the gap between the left benches
 const ADITI_SHOWER = {x:665, y:830};  // where Aditi stands to rinse: beside the existing eye wash + safety shower
 const ADITI_WALK_SECS = 8, SHOWER_SECS = 10, RINSE_SECS = 15;   // the rinse is really 15 minutes; sped up for the drill
+const KIT_SECS = 10;                  // seconds to get the spill kit once the kit stage starts (runs alongside the rinse)
 const NPC_EVAC_SPEED = 90;            // how fast Maya and Aditi walk out to the assembly point when the fire alarm sounds
 const ADITI_SPEED = Math.hypot(ADITI_SHOWER.x-ADITI_HOME.x, ADITI_SHOWER.y-ADITI_HOME.y) / ADITI_WALK_SECS;
 // Instructions for the spill response. Track A (Aditi): aditi, shower, rinse. Track B (spill): secure, kit, sds, clean.
@@ -146,7 +147,7 @@ const RESPOND = {
   shower:'Get to the eye wash and safety shower with Aditi within 10 seconds!',
   rinse:'Aditi is rinsing under the safety shower. In real life she rinses for 15 minutes; here it is sped up.',
   secure:'Secure the area: stand near the spill, without stepping in it, and press E to set up a warning, keep others away and notify your supervisor.',
-  kit:'Fetch the spill kit near the centrifugal pump. Don’t walk through the spill.',
+  kit:'Get to the spill kit near the centrifugal pump within 10 seconds, and press E. Don’t walk through the spill.',
   sds:'Before cleaning, look up the NaOH Safety Data Sheet (SDS) on the lab computer, at the table by the west wall, and confirm with your supervisor that the spill is safe to clean.',
   clean:'Clean up the NaOH spill with the kit, wearing the recommended PPE. Don’t walk through it.'
 };
@@ -351,7 +352,7 @@ class Lab extends Phaser.Scene{
     this.makeTextures();
     this.player=null; this.lastMsg=null; this.result=null;
     this.s={step:0,ppe:false,carry:false,kit:false,spill:false,score:100,flags:{},violations:[],timer:null,t0:this.time.now,runT:0,done:false,dir:'d',
-            A:0,B:0,aditi:{x:ADITI_HOME.x,y:ADITI_HOME.y},maya:{x:MAYA.x,y:MAYA.y},timerFor:null};
+            A:0,B:0,aditi:{x:ADITI_HOME.x,y:ADITI_HOME.y},maya:{x:MAYA.x,y:MAYA.y},timerFor:null,kitTimer:null,kitStarted:false,kitFailed:false};
     const cam=this.cameras.main; cam.setBounds(WB.x,WB.y,WB.w,WB.h); cam.setRoundPixels(true);
 
     // ground
@@ -499,6 +500,7 @@ class Lab extends Phaser.Scene{
   // A stage of the response is done: say so, and either carry on with the next stage or, when both tracks are done, the next step
   trackDone(msg){
     const s=this.s; this.say(msg,'good'); beep(1320,.08,2,'triangle');
+    if(s.B!==1) s.kitTimer=null;     // the kit timer only runs while the kit is still to be fetched
     if(s.A>=3&&s.B>=4){ s.step++; this.enterStep(); } else this.syncSub(true);
   }
   // Timers and instruction for the current response stage. Shower: 10 s to get there (violation if late). Rinse: 15 s, no penalty.
@@ -506,15 +508,26 @@ class Lab extends Phaser.Scene{
     const s=this.s, key=s.A===1?'shower':s.A===2?'rinse':null;
     if(key){ if(s.timerFor!==key){ s.timer=key==='shower'?SHOWER_SECS:RINSE_SECS; s.timerFor=key; s.timerFailed=false; s.warned=false; } }
     else if(s.timerFor){ s.timer=null; s.timerFor=null; }
+    // The spill kit stage has its own 10 s timer (it runs at the same time as the rinse, so it is separate from s.timer)
+    if(s.B===1){ if(s.kitTimer==null&&!s.kitStarted){ s.kitTimer=KIT_SECS; s.kitStarted=true; s.kitFailed=false; s.kitWarned=false; } }
+    else if(s.kitTimer!=null) s.kitTimer=null;
     if(announceIt) this.say(this.taskText(),'alert');
+  }
+  // Text for the countdown box: the main timer, the kit timer, or both (labelled) when they run together
+  timerText(){
+    const s=this.s, f=v=>Math.max(0,v).toFixed(1)+' s', kit=s.kitTimer!=null, main=s.timer!==null;
+    const label={shower:'Shower',rinse:'Rinse'}[s.timerFor]||'Time';
+    return main&&kit?`${label} ${f(s.timer)} \u00B7 Spill kit ${f(s.kitTimer)}`:kit?`Spill kit: ${f(s.kitTimer)}`:main?f(s.timer):'';
   }
 
   enterStep(){
     if(this.s.pendingFirst===false && this.s.entered===this.s.step) return;
     this.s.pendingFirst=false; this.s.entered=this.s.step;
     const st=this.step; if(!st) return this.finish();
-    if(st.id==='respond'){   // the NaOH spills
-      this.s.spill=true; this.spill.setVisible(true); beep(660,.12,2); this.cameras.main.shake(200,.003);
+    if(st.id==='respond'){   // the NaOH spills: ALERT, and the puddle forms (grows outward)
+      this.s.spill=true; this.spill.setVisible(true).setScale(.1); beep(660,.12,2); this.cameras.main.shake(200,.003);
+      this.tweens.add({targets:this.spill,scale:1,duration:900,ease:'Sine.easeOut'});
+      this.say('ALERT: Maya spills NaOH and it lands on Aditi’s arm and sleeve.','alert');
       this.say(RESPOND.intro,'alert'); this.syncSub(true); return;
     }
     if(st.id==='evac'){ this.alarm=this.time.addEvent({delay:900,loop:true,callback:()=>beep(990,.3,1,'sawtooth')}); this.startNpcEvac(); }
@@ -556,7 +569,7 @@ class Lab extends Phaser.Scene{
     if(st.id==='give'&&this.nearNpc('Maya')){
       if(!this.s.carry) return;
       if(!this.farFromSpill()) return this.say('Step back a little, south of Maya, before you hand her the bottle.');
-      this.s.carry=false; this.say('Maya takes the bottle, loses her grip and the NaOH spills!'); return this.advance();
+      this.s.carry=false; return this.advance();
     }
     if(st.id==='respond'){
       const s=this.s;
@@ -657,6 +670,10 @@ class Lab extends Phaser.Scene{
           this.trackDone('Aditi has finished rinsing. In real life that is at least 15 minutes, then she needs a medical evaluation.'); }
         else if(!this.s.timerFailed){ this.s.timerFailed=true;
           this.violate('timer-'+this.step.id, this.step.id==='evac'?'Too slow reaching the assembly point.':'Took more than 10 s to get Aditi to the safety shower.'); } } }
+    // Spill kit timer: 10 s to get the kit, -10 score if it runs out (shown as "0.0 s" until the kit is fetched)
+    if(this.s.kitTimer!=null){ this.s.kitTimer-=dt;
+      if(!this.s.kitWarned&&this.s.kitTimer<=5&&this.s.kitTimer>0){ this.s.kitWarned=true; announce('Spill kit: 5 seconds left.'); speakText('Spill kit: 5 seconds left.'); }
+      if(this.s.kitTimer<=0&&!this.s.kitFailed){ this.s.kitFailed=true; this.violate('timer-kit','Took more than 10 s to get the spill kit.'); } }
     if(this.step.id==='evac'&&Math.hypot(f.x-ASSEMBLY.x,f.y-ASSEMBLY.y)<40) this.advance('Made it to the assembly point. Everyone accounted for.');
   }
 }
@@ -708,12 +725,12 @@ class Hud extends Phaser.Scene{
     this.drawMapFrame();
     // quest box
     const urgent=st&&st.urgent&&!s.done;
-    const key=[s.pendingFirst,s.step,s.A,s.B,s.score,s.ppe,s.carry,s.kit,s.done,urgent,Math.ceil(s.timer||0),W,H].join('|');
+    const key=[s.pendingFirst,s.step,s.A,s.B,s.score,s.ppe,s.carry,s.kit,s.done,urgent,Math.ceil(s.timer||0),Math.ceil(s.kitTimer||0),W,H].join('|');
     if(key!==this.lastKey){ this.lastKey=key;
       this.qStep.setText(s.done?'Drill complete':`Step ${s.step+1} of ${STEPS.length}${urgent?'  (urgent)':''}`).setColor(urgent?'#C8102E':'#7A5E40');
       this.qTask.setText(s.done?`Score ${s.score}/100`:(s.pendingFirst?'Press E or wait to begin.':L.taskText()));
       this.qStat.setText(`Score ${s.score}   ${s.ppe?'PPE on':'No PPE'}   ${s.carry?'Holding NaOH':(s.kit?'Holding spill kit':'Hands free')}`);
-      const hasT=s.timer!==null&&!s.done;
+      const hasT=L.timerText()!==''&&!s.done;
       const qh=40+this.qTask.height+(hasT?36:0)+28;
       this.gQuest.clear(); this.frame(this.gQuest,this.qx,this.qy,this.qw,qh);
       if(urgent){ this.gQuest.fillStyle(0xC8102E).fillRect(this.qx+9,this.qy+9,5,qh-22); }
@@ -721,7 +738,7 @@ class Hud extends Phaser.Scene{
       this.qTimer.setPosition(this.qx+20,this.qy+38+this.qTask.height).setVisible(hasT);
       this.qStat.setPosition(this.qx+20,this.qy+qh-34);
     }
-    if(s.timer!==null&&!s.done) this.qTimer.setText(Math.max(0,s.timer).toFixed(1)+' s');
+    if(!s.done) this.qTimer.setText(L.timerText());
     // alarm flash
     this.flash.setFillStyle(0xE2302D, st&&st.id==='evac'&&!s.done ? (.07+.07*Math.sin(time/140)) : 0);
     // dialog
