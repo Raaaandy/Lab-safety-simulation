@@ -102,8 +102,9 @@ Interaction distance is not just visual: `act()` and `actionTarget()` rely on th
 | `drawSpill()` / `drawTargetRing(time)` | `js/render.js` | Draws the spill and active task guide ring. |
 | `refreshHUD()` | `js/render.js` | Updates task card, player status, room status, score and carried-item indicators. |
 | `showTimer()` / `showEndScreen(secs)` | `js/render.js` | Updates timer text and draws the completion overlay. |
-| `log(msg, cls)` | `js/feedback.js` | Adds a message to the event log, Latest bar, and announcement path. |
-| `showLatest(msg, cls)` | `js/feedback.js` | Replaces Latest content and restarts its flash. |
+| `log(msg, cls)` | `js/feedback.js` | Adds a message to the event log and the announcement path, then routes it: `'good'`/`'bad'` to the result banner under the task, `'task'`/`'urgent-task'` nowhere else (the task bar is driven by `refreshHUD()`), anything else to the Dialogue and Notes box. |
+| `setCurrentTask(text, urgent)` | `js/feedback.js` | Updates the Current Task bar. Only `refreshHUD()` calls it, so the bar always shows the current task. |
+| `showInfo(msg)` / `resetInfo()` | `js/feedback.js` | Show dialogue, object notes and hints in the side panel's Dialogue and Notes box (or briefly under the task when the panel is hidden); clear it on restart. |
 | `announce(msg)` / `speakText(msg)` | `js/feedback.js` | Sends accessible live-region announcements and optional speech. |
 | `beep(freq, dur, times)` | `js/feedback.js` | Plays sound effects when enabled. |
 

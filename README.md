@@ -43,8 +43,8 @@ At the start, a short tutorial introduces these controls. Object photos appear a
 
 ## The screen
 
-- **Map** on the left, with the **Latest** bar underneath showing the most recent message. It flashes briefly when something new happens, turns red for urgent steps and violations, and green for successes.
-- **Side panel** on the right with the current task, timer, status, full event log, settings and controls. Click **Hide side panel** (top right) to give the map the full width; the current task, score and timer then appear in the Latest bar instead. Click **Show side panel** to bring it back.
+- **Map** on the left, with the **Current Task** bar above it. That bar always shows the task you should do next, so you never lose track of your next action; it flashes briefly when the task changes and turns red for urgent steps. A short green ✓ or red ✗ result (for example "Picked up the bottle of NaOH") appears under the task for a few seconds.
+- **Side panel** on the right with the timer, navigator, **Dialogue and Notes** box, status, event log, settings and controls. What Maya and Aditi say, the safety note or photo for an object you pressed E on, hints, alerts and the Describe (Q) output all appear in the Dialogue and Notes box, so they never replace the current task. Click **Hide side panel** (top right) to give the map the full width; those messages then appear briefly under the task in the Current Task bar. Click **Show side panel** to bring it back.
 - **Download report.** Under the event log, **Download report (Word)** or **(Markdown)** saves a report of the drill: every mistake (rule broken or wrong answer) with when it happened, the health it cost, your answer, the correct answer and what to do instead, followed by the full event log. It is also offered on the Game over card. Restarting starts a new report, so download it first.
 - **Map zoom.** Use the `+` and `−` controls just below the map to zoom around your player dot. Select the percentage button to reset to the full map.
 - **Browser zoom.** The page layout and map canvas resize with Chrome's normal zoom controls.
@@ -139,7 +139,8 @@ For handoff documentation, see [HANDOFF.md](./HANDOFF.md) (user / non-CSE) or [H
 | Add or change a safety rule | `js/rules.js` → `checkRules()` |
 | Change timers or the 5-second warning | `js/rules.js` → `updateTimer()` |
 | Change what screen readers hear or what is read aloud | `js/feedback.js` |
-| Change the Latest bar under the map | `showLatest()` in `js/feedback.js`; task line in `refreshHUD()` in `js/render.js`; styles in `css/style.css` |
+| Change the Current Task bar above the map | `setCurrentTask()` in `js/feedback.js`; the task text comes from `refreshHUD()` in `js/render.js`; styles in `css/style.css` |
+| Change where dialogue, object notes and hints appear | `showInfo()` in `js/feedback.js` (the `#infoBox` in `index.html`). A message goes there unless its class is `'task'`, `'urgent-task'`, `'good'` or `'bad'` (see `log()`) |
 | Change the hide / show side panel button | `js/main.js` (`btnPanel`) and `css/style.css` (`.panel-hidden`) |
 | Change the Describe (Q) output or proximity announcements | `js/awareness.js` |
 | Change how the map or side panel looks | `js/render.js`, `css/style.css` |

@@ -108,7 +108,7 @@ class Lab extends Phaser.Scene{
     this.input.on('pointermove', p => { if(p.isDown) this.pointerTarget = {x:p.worldX, y:p.worldY}; });
     this.input.on('pointerup', () => this.pointerTarget = null);
 
-    $('log').innerHTML = '';
+    $('log').innerHTML = ''; resetInfo();
     eventHistory.length = 0; quizAnswers.length = 0;   // report.js: a new drill starts a new report
     if(!NET.on){
       log('You are at the entrance of B035, top left of the map, next to the cubbies. Use WASD to move, E to interact, and Q to describe nearby objects. Arrow keys navigate the page.');

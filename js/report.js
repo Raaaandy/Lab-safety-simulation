@@ -139,7 +139,7 @@ function buildReport(sc){
   out.push({ul: (QUIZ['i-done'] && QUIZ['i-done'].links || []).map(l => `${l.text}: ${l.href}`)});
 
   out.push({h:2, text:'Full event log'});
-  const mark = c => c === 'good' ? '✓ ' : c === 'bad' ? '✗ ' : c === 'urgent' ? '! ' : '';
+  const mark = c => c === 'good' ? '✓ ' : c === 'bad' ? '✗ ' : c === 'urgent' || c === 'urgent-task' ? '! ' : '';
   out.push({ul: eventHistory.length ? eventHistory.flatMap(e => [
     `${fmtTime(e.time)}  ${mark(e.cls)}${oneLine(e.msg)}`,
     ...(e.details || []).map(detail => `  - ${oneLine(detail)}`),

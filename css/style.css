@@ -156,6 +156,12 @@ main.panel-hidden.panel-photo>#objPicBox #objPic{max-height:calc(100vh - 15rem)}
 .latest-task{font-size:.95rem;padding-bottom:.4rem;margin-bottom:.4rem;border-bottom:1px solid color-mix(in srgb,var(--line) 20%,transparent)}
 .latest-task .t-timer{font-weight:700;color:var(--red);margin-left:.4rem;font-variant-numeric:tabular-nums}
 .latest.flash{animation:latestFlash 1s ease-out}
+/* Dialogue and object notes in the side panel (the Current Task bar only ever shows the next task) */
+.info-box{border-left:6px solid var(--blue)}
+.info-msg{margin:0;font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+.info-msg.empty{color:var(--muted)}
+.info-box.flash{animation:latestFlash 1s ease-out}
+.latest-feedback.info{background:var(--surface);color:var(--ink)}
 @keyframes latestFlash{
   0%{box-shadow:0 0 0 5px color-mix(in srgb,var(--yellow) 85%,transparent)}
   100%{box-shadow:0 0 0 0 transparent}
@@ -169,7 +175,7 @@ main.panel-hidden.panel-photo>#objPicBox #objPic{max-height:calc(100vh - 15rem)}
   to{transform:scale(1.2)}
 }
 @media (prefers-reduced-motion: reduce){
-  .sign.urgent::before,.latest.urgent::before,.latest.flash{animation:none}
+  .sign.urgent::before,.latest.urgent::before,.latest.flash,.info-box.flash{animation:none}
 }
 
 @media (max-width:860px){

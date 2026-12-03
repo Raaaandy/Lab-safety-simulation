@@ -118,7 +118,7 @@ const DrillMethods = {
       if(s.kitTimer == null && !s.kitStarted){ s.kitTimer = KIT_SECS; s.kitStarted = true; s.kitFailed = false; s.kitWarned = false; }
     } else if(s.kitTimer != null) s.kitTimer = null;
     if(!s.introSaid){ s.introSaid = true; say(RESPOND.intro, 'urgent'); }
-    (pns || this.players()).forEach(pn => say(this.respondText(pn), 'urgent', pn));
+    (pns || this.players()).forEach(pn => say(this.respondText(pn), 'urgent-task', pn));
     this.refreshHUD();
   },
 
@@ -246,7 +246,7 @@ const DrillMethods = {
     if(st.id === 'respond') return this.enterSub(pns);
     this.s.timer = st.timer ? st.timer : null; this.s.timerFor = null;
     this.s.timerFailed = false; this.s.warned = false;
-    log(this.stepText(), st.urgent ? 'urgent' : null);   // the guest logs it from the host's snapshot
+    log(this.stepText(), st.urgent ? 'urgent-task' : 'task');   // the guest logs it from the host's snapshot
     if(st.id === 'evac') this.startNpcEvac();           // Maya and Aditi walk to their nearest exit
     this.refreshHUD();
   },

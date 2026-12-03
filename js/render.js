@@ -149,6 +149,8 @@ const RenderMethods = {
     const taskText = this.s.dead ? 'Game over. Restart to try again.' : gated ? 'Answer the safety questions to continue.'
                    : st ? this.stepText() : `Drill finished. Health ${mine}/100.`;
     strong.textContent = this.s.dead ? 'Game over: ' : gated ? 'Safety questions: ' : st ? `Step ${this.s.step+1} of ${STEPS.length}: ` : 'Complete: ';
+    // The Current Event bar always shows the task to do next. Dialogue and object notes go to the side panel (showInfo in feedback.js).
+    setCurrentTask(taskText, !!(st && st.urgent && !gated && !this.s.dead && !this.s.done));
     const span = document.createElement('span');
     span.textContent = `${taskText}  ${healthText}.` + (NET.on ? '  ' + partner : '');
     const t = document.createElement('span'); t.className = 't-timer'; t.id = 'latestTimer'; t.setAttribute('aria-hidden','true');

@@ -45,9 +45,9 @@
 </dialog>
 <main id="main" hidden>
   <div class="stage">
-    <section class="latest" id="latest" aria-label="Latest event">
+    <section class="latest" id="latest" aria-label="Current task">
       <div class="latest-task" id="latestTask" hidden></div>
-      <h2 class="latest-label">Current Event</h2>
+      <h2 class="latest-label">Current Task</h2>
       <p class="latest-msg" id="latestMsg">Loading…</p>
       <div class="latest-feedback" id="latestFeedback" role="status" aria-live="polite" hidden></div>
     </section>
@@ -108,6 +108,11 @@
       </div>
       <figcaption id="objPicCap"></figcaption>
     </figure>
+    <!-- Dialogue (Maya, Aditi) and notes about the object you pressed E on. Kept here so the Current Task bar above the map always shows the next task. Filled in by showInfo() in js/feedback.js. -->
+    <section class="box info-box" id="infoBox" aria-label="Dialogue and notes">
+      <h2>Dialogue and Notes</h2>
+      <p id="infoMsg" class="info-msg empty">Press E next to Maya, Aditi or an object to read what they say or its safety note here.</p>
+    </section>
     <div class="stats" role="group" aria-label="Status">
       <span class="stats-caption">Status</span>
       <span class="chip" id="chipPPE">PPE off</span>
