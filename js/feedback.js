@@ -7,6 +7,7 @@ let speak = false, guide = true, sound = true;
 let lastSpoken = '', heardGesture = false;
 // Every logged message with its time, for the downloadable report (report.js). Cleared when the drill restarts.
 const eventHistory = [];
+let currentEventTimeout = 0;
 
 function bindSettings(){
   const checkboxes = [
@@ -66,9 +67,33 @@ function log(msg, cls, details=[]){
     li.append(list);
   }
   $('log').prepend(li);
-  showLatest(msg, cls);
+  if(cls === 'good' || cls === 'bad'){
+    showLatestFeedback(msg, cls);
+  } else {
+    clearTimeout(currentEventTimeout);
+    clearLatestFeedback();
+    showLatest(msg, cls);
+  }
   announce(msg);
   speakText(msg);
+}
+
+function showLatestFeedback(msg, cls){
+  const feedback = $('latestFeedback');
+  feedback.replaceChildren();
+  appendEventMessage(feedback, msg, cls);
+  feedback.classList.remove('good', 'bad');
+  feedback.classList.add(cls);
+  feedback.hidden = false;
+  clearTimeout(currentEventTimeout);
+  currentEventTimeout = setTimeout(clearLatestFeedback, 7000);
+}
+
+function clearLatestFeedback(){
+  const feedback = $('latestFeedback');
+  feedback.hidden = true;
+  feedback.replaceChildren();
+  feedback.classList.remove('good', 'bad');
 }
 
 function showLatest(msg, cls){
