@@ -204,7 +204,7 @@ const QUIZ_GATES = {
   'after:secure':  {P1:['p1q2']},                       // PPE + the spill kit -> P1 finds the kit and passes it to P2
   'after:kit':     {P2:['p2q2']},                       // conditions before cleaning -> P2 checks the SDS
   'after:sds':     {P2:['p2q3']},                       // how to clean -> P2 cleans up with the kit
-  'after:respond': {P1:['p1q4'], P2:['p2q4'], next:'report:q'},   // response plan
+  'after:respond': {P2:['p2q4'], next:'report:q'},               // response plan (Player 2 only)
   'report:q':      {P1:['p1q3'], P2:['p2q5']},          // when to report, and what to say -> both report
   'after:evac':    {both:['r1', 'r2', 'i-done']},
 };
