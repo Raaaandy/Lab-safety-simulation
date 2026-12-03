@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Floor Plan Editor</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 24px; background: #eef2f5; color: #142537; font: 15px system-ui, sans-serif }
+  main { max-width: 1360px; margin: auto }
+  h1 { margin: 0 0 8px }
+  p { margin: 8px 0 16px }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 16px }
+  svg, aside { border: 1px solid #aebdca; border-radius: 10px; background: white }
+  svg { display: block; width: 100%; touch-action: none }
+  aside { padding: 14px; align-self: start }
+  label { display: block; margin: 10px 0 }
+  select, input, button { font: inherit; padding: 6px; max-width: 100% }
+  input, select { width: 100% }
+  button { margin: 0 6px 8px 0; cursor: pointer }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px }
+  .item { cursor: grab }
+  .item text { pointer-events: none; user-select: none; fill: #142537; font-weight: 650 }
+  .selected .shape { stroke: #1261d8; stroke-width: 3; stroke-dasharray: 5 3 }
+  .inline-caption { width: 100%; padding: 3px 5px; background: white; border: 2px solid #1261d8; border-radius: 4px; font-size: 14px }
+  @media (max-width: 780px) { body { padding: 12px } .layout { grid-template-columns: 1fr } }
+</style>
+<main>
+  <h1>Lab Floor Plan Editor</h1>
+  <p>Drag objects to reposition them, or double-click an object to edit its label. When finished, export the JSON file and share it here.</p>
+  <div class="layout">
+    <svg id="map" role="img" aria-label="Editable lab floor plan"></svg>
+    <aside>
+      <label>Object <select id="items"></select></label>
+      <div class="fields">
+        <label>X <input id="x" type="number" step="1"></label>
+        <label>Y <input id="y" type="number" step="1"></label>
+        <label>Width <input id="w" type="number" min="1" step="1"></label>
+        <label>Height <input id="h" type="number" min="1" step="1"></label>
+      </div>
+      <label>Shape <select id="shape">
+        <option value="rectangle">Rectangle</option>
+        <option value="rounded">Rounded rectangle</option>
+        <option value="ellipse">Circle / ellipse</option>
+      </select></label>
+      <label>Marker diameter <input id="diameter" type="number" min="1" step="1"></label>
+      <label>Map label <input id="caption" type="text"></label>
+      <button id="copy">Duplicate selected</button>
+      <button id="delete">Delete selected</button>
+      <button id="undo" disabled>Undo</button>
+      <button id="export">Export changes</button>
+      <div id="status" role="status"></div>
+    </aside>
+  </div>
+</main>
+<script src="js/data.js"></script>
+<script>
+  const map = document.getElementById('map');
+  const picker = document.getElementById('items');
+  const status = document.getElementById('status');
+  const undo = document.getElementById('undo');
+  const copy = document.getElementById('copy');
+  const remove = document.getElementById('delete');
+  const shape = document.getElementById('shape');
+  const diameter = document.getElementById('diameter');
+  const caption = document.getElementById('caption');
+  const fields = ['x', 'y', 'w', 'h'].map(key => document.getElementById(key));
+  const items = [];
+  const history = [];
+  let selected, drag, nextCopy = 1;
+  map.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  function add(id, name, geometry, color, options = {}) {
+    const {x, y, w, h} = geometry;
+    const position = w === undefined ? {x, y} : {x, y, w, h};
+    const appearance = {shape: options.shape ?? (w === undefined ? 'ellipse' : 'rectangle'),
+      caption: options.caption || '', ...(w === undefined && {diameter: (options.radius || 8) * 2})};
+    items.push({id, name, position, original: {...position}, color, ...options,
+      appearance, originalAppearance: {...appearance}});
+  }
+  const indexed = (list, prefix, label, color, rect) => list.forEach((value, i) => {
+    const geometry = Array.isArray(value) ? Object.fromEntries(
+      (rect ? ['x', 'y', 'w', 'h'] : ['x', 'y']).map((key, j) => [key, value[j]])
+    ) : value;
+    add(`${prefix}:${i}`, `${label} ${i + 1}`, geometry, color);
+  });
+
+  add('TROUGH', TROUGH.label, TROUGH, '#dcecf1', {caption: TROUGH.label});
+  UTILS.forEach(([x, y], i) => add(`UTILS:${i}`, `Utility box ${i + 1}`,
+    {x, y}, 'none', {radius: UTILITY_RADIUS, utility: true}));
+  const colors = {hood:'#ffe5a0', corr:'#ffe5a0', flam:'#f4c8bf', hot:'#f4c8bf',
+    computer:'#a8a8a8', wash:'#bbebd8', cab:'#c8dcfa', cold:'#c8dcfa'};
+  OBJ.forEach(object => add(`OBJ:${object.id}`, `${object.label.replace(/\n/g, ' ') || object.id} (${object.id})`,
+    object, colors[object.kind] || '#e5eaf0', {
+      caption: object.label, hidden: object.mapVisible === false
+    }));
+  add('KIT_MARKER', 'Spill Kit (map marker)', KIT_MARKER, '#fff', {caption: KIT_MARKER.label});
+  indexed(WALLS, 'WALLS', 'Wall segment', '#24384b', true);
+  indexed(EXITS, 'EXITS', 'Exit', '#208467');
+  add('FIRST_AID', 'First Aid', FIRST_AID, '#b8263a', {caption: '✚'});
+  add('SPILL', 'Spill', SPILL, '#257bb6', {radius: SPILL.r, caption: 'Spill'});
+  for (const [id, name, point] of [
+    ['START', 'P1', START], ['START2', 'P2', START2], ['MAYA', 'Maya', MAYA],
+    ['ADITI_HOME', 'Aditi', ADITI_HOME], ['ADITI_SHOWER', 'Aditi rinse location', ADITI_SHOWER]
+  ]) add(id, name, point, '#635291', {caption: name});
+
+  function svgElement(tag, attrs) {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+    return element;
+  }
+  function mount(item) {
+    item.group = svgElement('g', {class: 'item', 'data-id': item.id});
+    item.group.append(svgElement('title', {}));
+    item.group.firstChild.textContent = item.name;
+    item.box = svgElement('rect', {class: 'shape', fill: item.color,
+      'fill-opacity': item.radius ? .35 : 1,
+      stroke: item.position.w !== undefined || item.utility ? '#53697a' : 'none',
+      'pointer-events': 'all'});
+    item.label = svgElement('text', {'text-anchor': 'middle', 'dominant-baseline': 'central'});
+    item.group.append(item.box, item.label);
+    map.append(item.group);
+  }
+  items.forEach(mount);
+  function render() {
+    const available = items.filter(item => !item.deleted);
+    picker.replaceChildren(...available.map(item => new Option(item.name, item.id)));
+    for (const item of items) {
+      const {x, y, w, h} = item.position;
+      item.group.setAttribute('transform', `translate(${x} ${y})`);
+      item.group.classList.toggle('selected', item === selected);
+      item.group.style.display = item.deleted || (item.hidden && item !== selected) ? 'none' : '';
+      const appearance = item.appearance;
+      const width = w ?? appearance.diameter;
+      const height = h ?? appearance.diameter;
+      const corner = appearance.shape === 'rounded' ? Math.min(10, width / 4, height / 4) : 0;
+      for (const [key, value] of Object.entries({
+        x: w === undefined ? -width / 2 : 0, y: h === undefined ? -height / 2 : 0,
+        width, height, rx: appearance.shape === 'ellipse' ? width / 2 : corner,
+        ry: appearance.shape === 'ellipse' ? height / 2 : corner
+      })) item.box.setAttribute(key, value);
+      item.label.textContent = appearance.caption.replace(/\n/g, ' ');
+      if (w !== undefined) {
+        const vertical = h > w * 1.5;
+        const length = vertical ? h : w;
+        item.label.setAttribute('font-size', Math.max(6, Math.min(13, length / Math.max(1, item.label.textContent.length * .59))));
+        item.label.setAttribute('transform', `translate(${w / 2} ${h / 2}) rotate(${vertical ? -90 : 0})`);
+      } else {
+        item.label.setAttribute('font-size', 12);
+        item.label.setAttribute('y', -height / 2 - 7);
+      }
+    }
+    for (const field of fields) {
+      const value = selected?.position[field.id];
+      field.disabled = value === undefined;
+      field.value = value ?? '';
+    }
+    picker.value = selected?.id ?? '';
+    picker.disabled = copy.disabled = remove.disabled = !selected;
+    caption.disabled = shape.disabled = !selected;
+    diameter.disabled = selected?.appearance.diameter === undefined;
+    shape.value = selected?.appearance.shape ?? '';
+    caption.value = selected?.appearance.caption.replace(/\n/g, ' ') ?? '';
+    diameter.value = selected?.appearance.diameter ?? '';
+    undo.disabled = history.length === 0;
+    const edits = changes();
+    status.textContent = `${edits.filter(edit => edit.op === 'update').length} updated, ${edits.filter(edit => edit.op === 'copy').length} copied, ${edits.filter(edit => edit.op === 'delete').length} deleted`;
+  }
+  const differs = (a, b) => Object.keys(a).some(key => a[key] !== b[key]);
+  function changes() {
+    return items.flatMap(({id, source, original, position, deleted, appearance, originalAppearance}) => {
+      if (source) return deleted ? [] : [{op: 'copy', id, source, to: position, appearance}];
+      if (deleted) return [{op: 'delete', id, from: original}];
+      const changedAppearance = differs(appearance, originalAppearance);
+      if (!changedAppearance && !differs(position, original)) return [];
+      return [{op: 'update', id, from: original, to: position,
+        ...(changedAppearance && {appearanceFrom: originalAppearance, appearance})}];
+    });
+  }
+  const find = id => items.find(item => item.id === id);
+  const clamp = (value, max, min = 0) => Math.round(Math.max(min, Math.min(max, value)));
+
+  function update(item, values) {
+    const p = {...item.position, ...values};
+    if (p.w !== undefined) {
+      p.w = clamp(p.w, W - p.x, 1);
+      p.h = clamp(p.h, H - p.y, 1);
+    }
+    p.x = clamp(p.x, W - (p.w || 0));
+    p.y = clamp(p.y, H - (p.h || 0));
+    item.position = p;
+  }
+  function remember(item, before) {
+    if (differs(before, item.position)) history.push(() => {
+      item.position = before;
+      selected = item;
+    });
+    render();
+  }
+  function pointerPosition(event) {
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(map.getScreenCTM().inverse());
+  }
+  map.addEventListener('pointerdown', event => {
+    if (event.target.closest('input')) return;
+    const group = event.target.closest('[data-id]');
+    if (!group || drag || event.button !== 0) return;
+    selected = find(group.dataset.id);
+    drag = {item: selected, before: {...selected.position}, origin: pointerPosition(event), pointerId: event.pointerId};
+    group.setPointerCapture(event.pointerId);
+    render();
+  });
+  function setAppearance(item, key, value) {
+    const before = item.appearance;
+    if (value !== before[key]) {
+      item.appearance = {...before, [key]: value};
+      history.push(() => {
+        item.appearance = before;
+        selected = item;
+      });
+    }
+    render();
+  }
+  map.addEventListener('dblclick', event => {
+    const group = event.target.closest('[data-id]');
+    if (!group || event.target.closest('input')) return;
+    const item = find(group.dataset.id);
+    selected = item;
+    render();
+    const {x, y, w = 0, h = 0} = item.position;
+    const width = Math.max(130, Math.min(300, w));
+    const editor = svgElement('foreignObject', {
+      x: clamp(x + (w - width) / 2, W - width),
+      y: clamp(y + h / 2 - 14, H - 32), width, height: 32
+    });
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'inline-caption';
+    input.setAttribute('aria-label', 'Edit map label');
+    const initial = item.appearance.caption.replace(/\n/g, ' ');
+    input.value = initial;
+    editor.append(input);
+    map.append(editor);
+    let cancel = false;
+    input.addEventListener('keydown', key => {
+      if (key.isComposing || !['Enter', 'Escape'].includes(key.key)) return;
+      key.preventDefault();
+      cancel = key.key === 'Escape';
+      input.blur();
+    });
+    input.addEventListener('blur', () => {
+      editor.remove();
+      if (!cancel && input.value !== initial) setAppearance(item, 'caption', input.value);
+    }, {once: true});
+    input.focus();
+    input.select();
+  });
+  map.addEventListener('pointermove', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    const {x, y} = pointerPosition(event);
+    const {before, origin, item} = drag;
+    update(item, {x: clamp(before.x + x - origin.x, W - (before.w || 0)),
+      y: clamp(before.y + y - origin.y, H - (before.h || 0))});
+    render();
+  });
+  map.addEventListener('pointerup', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    remember(drag.item, drag.before);
+    drag = null;
+  });
+  map.addEventListener('lostpointercapture', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    drag.item.position = drag.before;
+    drag = null;
+    render();
+  });
+  picker.addEventListener('change', () => { selected = find(picker.value); render(); });
+  for (const field of fields) field.addEventListener('change', () => {
+    const before = {...selected.position};
+    let value = field.valueAsNumber;
+    if (Number.isFinite(value)) {
+      if (field.id === 'x') value = clamp(value, W - (before.w || 0));
+      if (field.id === 'y') value = clamp(value, H - (before.h || 0));
+      update(selected, {[field.id]: value});
+    }
+    remember(selected, before);
+  });
+  for (const field of [shape, caption, diameter]) field.addEventListener('change', () => {
+    const item = selected;
+    const value = field === diameter
+      ? (Number.isFinite(field.valueAsNumber) ? clamp(field.valueAsNumber, Math.min(W, H), 1) : item.appearance.diameter)
+      : field.value;
+    if (field === caption && value === item.appearance.caption.replace(/\n/g, ' ')) return;
+    setAppearance(item, field.id, value);
+  });
+  copy.addEventListener('click', () => {
+    const original = selected;
+    const number = nextCopy++;
+    const item = {...original, id: `copy:${number}`, source: original.source || original.id,
+      name: `${original.name} (copy ${number})`, label: null, position: {...original.position}};
+    const {x, y, w = 0, h = 0} = item.position;
+    update(item, {x: clamp(x + 18, W - w), y: clamp(y + 18, H - h)});
+    items.push(item);
+    mount(item);
+    selected = item;
+    history.push(() => {
+      items.splice(items.indexOf(item), 1);
+      item.group.remove();
+      selected = original;
+    });
+    render();
+  });
+  remove.addEventListener('click', () => {
+    const item = selected;
+    item.deleted = true;
+    selected = items.find(entry => !entry.deleted);
+    history.push(() => {
+      item.deleted = false;
+      selected = item;
+    });
+    render();
+  });
+  undo.addEventListener('click', () => {
+    history.pop()();
+    render();
+  });
+  document.getElementById('export').addEventListener('click', () => {
+    const data = {version: 2, orientation: LANDSCAPE ? 'landscape' : 'portrait',
+      width: W, height: H, changes: changes()};
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'floor-plan-changes.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  selected = find('OBJ:hood');
+  render();
+</script>
+</html>

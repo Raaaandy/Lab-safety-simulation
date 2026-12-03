@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>B035 Lab Safety Simulator</title>
+<title>Unit Operations Lab Safety Simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -13,79 +13,163 @@
 </head>
 <body>
 <header>
-  <h1>B035 Lab Safety Simulator</h1>
+  <h1>Unit Operations Lab Safety Simulator</h1>
   <p>A walk-through of the chemical engineering lab, one hazard at a time.</p>
-  <button id="btnPanel" class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel">Hide side panel</button>
+  <!-- change color? -->
+  <button id="btnPanel" class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel" hidden>Hide side panel</button>
 </header>
-<main id="main">
+<section id="lobby" class="lobby" hidden aria-labelledby="lobbyTitle">
+  <h2 id="lobbyTitle">Play with a partner</h2>
+  <p>Create a room and share its code, or enter a code from your partner.</p>
+  <button id="btnCreateRoom" type="button">Create room</button>
+  <form id="joinRoomForm">
+    <label for="roomCode">Room code</label>
+    <input id="roomCode" name="roomCode" type="text" minlength="6" maxlength="6" pattern="[A-Za-z0-9]{6}"
+      autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <button id="btnJoinRoom" type="submit">Join room</button>
+  </form>
+  <p id="lobbyStatus" role="status" aria-live="polite"></p>
+</section>
+<dialog id="controlsTutorial" aria-labelledby="controlsTutorialTitle">
+  <h2 id="controlsTutorialTitle">Quick controls</h2>
+  <!-- Two-player only (filled in by startGame in js/main.js): the room code, so Player 1 can read it out or copy it right away -->
+  <p id="tutorialRoom" class="tutorial-room" hidden>
+    <span id="tutorialRoomHint"></span>
+    <strong id="tutorialRoomCode" style="font-size:1.6rem;letter-spacing:.25em;margin:0 .5rem"></strong>
+    <button id="btnCopyRoom" type="button">Copy code</button>
+    <span id="copyStatus" role="status" aria-live="polite"></span>
+  </p>
+  <p>Use <kbd>WASD</kbd> to move. Arrow keys are reserved for screen-reader and page navigation. Press <kbd>E</kbd> to interact or read a safety note, and <kbd>Q</kbd> to hear about nearby objects.</p>
+  <p>On a touch screen, press and hold the map to walk. The Interact and Describe buttons are available in the Nearby panel.</p>
+  <button id="btnTutorialStart" type="button">Start simulation</button>
+</dialog>
+<main id="main" hidden>
   <div class="stage">
-    <div id="game" tabindex="0" aria-label="Lab floor plan. Use arrow keys or WASD to move, E to interact, Q to describe your surroundings."></div>
-    <!-- Latest event, always visible under the map. The task line only shows while the side panel is hidden. -->
-    <section class="latest" id="latest" aria-label="Latest event">
+    <section class="latest" id="latest" aria-label="Current task">
       <div class="latest-task" id="latestTask" hidden></div>
-      <div class="latest-label">Latest</div>
+      <h2 class="latest-label">Current Task</h2>
       <p class="latest-msg" id="latestMsg">Loading…</p>
+      <div class="latest-feedback" id="latestFeedback" role="status" aria-live="polite" hidden></div>
     </section>
+    <div id="game" tabindex="0" aria-label="Lab floor plan. Use WASD to move, E to interact, Q to describe your surroundings. Arrow keys navigate the page."></div>
+    <div class="map-zoom" role="group" aria-label="Map zoom controls">
+      <button id="btnZoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="btnZoomReset" type="button" aria-label="Reset map zoom" title="Reset map zoom">100%</button>
+      <button id="btnZoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
     <!-- Screen reader announcements. Kept outside the side panel so they still work when the panel is hidden. -->
     <div id="sr" class="sr" role="log" aria-live="polite"></div>
   </div>
-  <aside id="panel">
-    <section class="sign" id="sign">
-      <div class="step" id="stepNo">Step 1 of 8</div>
-      <p class="task" id="task">Loading…</p>
-      <div class="timer" id="timer" aria-hidden="true" hidden></div>
+  <aside id="panel" aria-label="Game panel">
+    
+  <button id="btnSettings" class="settings-toggle" type="button"
+        aria-expanded="false" aria-controls="settingsPanel">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+       aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+  <span>Settings and controls</span>
+</button>
+
+<div id="settingsPanel" hidden>
+  <section class="box">
+    <h2>Settings</h2>
+    <label><input type="checkbox" id="optSpeak"> Read events aloud</label>
+    <label><input type="checkbox" id="optGuide" checked> Highlight the current target</label>
+    <label><input type="checkbox" id="optSound" checked> Alarm and alert sounds</label>
+  </section>
+  <section class="box">
+    <h2>Controls</h2>
+    <ul class="keys">
+      <li><kbd>WASD</kbd> walk; arrow keys navigate the page; hold <kbd>Shift</kbd> to run (don’t)</li>
+      <li><kbd>E</kbd> interact or read an object’s safety note</li>
+      <li><kbd>Q</kbd> describe the three nearest objects</li>
+      <li>Touch: press and hold on the plan to walk toward that spot</li>
+      <li>Use the map controls to zoom in around your player or reset the view</li>
+    </ul>
+  </section>
+</div>
+    <section class="sign" id="sign" hidden>
+      <h2 class="timer-label">Time Left</h2>
+      <div class="timer" id="timer" role="timer" aria-live="off" hidden></div>
     </section>
-    <div class="stats">
+    <section class="navigator" aria-label="Navigator">
+      <strong>Navigator</strong>
+      <span class="navigator-arrow" id="navigatorArrow" aria-hidden="true">•</span>
+      <span id="navigatorDestination">Finding destination…</span>
+    </section>
+    <figure id="objPicBox" class="box" hidden>
+      <h2>Object Photo</h2>
+      <div class="obj-pic-frame">
+        <img id="objPic" alt="">
+        <img id="objPicOverlay" class="obj-pic-overlay" alt="" hidden>
+      </div>
+      <figcaption id="objPicCap"></figcaption>
+    </figure>
+    <!-- Dialogue (Maya, Aditi) and notes about the object you pressed E on. Kept here so the Current Task bar above the map always shows the next task. Filled in by showInfo() in js/feedback.js. -->
+    <section class="box info-box" id="infoBox" aria-label="Dialogue and notes">
+      <h2>Dialogue and Notes</h2>
+      <p id="infoMsg" class="info-msg empty">Press E next to Maya, Aditi or an object to read what they say or its safety note here.</p>
+    </section>
+    <div class="stats" role="group" aria-label="Status">
+      <span class="stats-caption">Status</span>
       <span class="chip" id="chipPPE">PPE off</span>
       <span class="chip" id="chipCarry">Hands empty</span>
-      <span class="chip" id="chipScore">Score 100</span>
+      <span class="chip health-chip" id="chipScore" role="group" aria-label="Score">
+        <span class="health-label">Score:</span>
+        <span class="health-track" role="progressbar" aria-label="Health score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <span class="health-fill" id="miniHealthFill"></span>
+        </span>
+        <span class="health-value" id="miniHealthValue">100</span>
+      </span>
       <span class="chip" id="chipRole" hidden></span>
     </div>
     <section class="box">
       <h2>Nearby</h2>
       <p id="near">Nothing within reach.</p>
-      <div class="btns" style="margin-top:.6rem">
-        <button id="btnAct" type="button">Interact (E)</button>
-        <button id="btnDesc" type="button">Describe (Q)</button>
+      <div class="btns nearby-actions" style="margin-top:.6rem">
+        <button id="btnAct" class="keyboard-action" type="button">Interact (E)</button>
+        <button id="btnDesc" class="keyboard-action" type="button">Describe (Q)</button>
         <button id="btnRestart" type="button">Restart</button>
       </div>
     </section>
-   <figure id="objPicBox" class="box" hidden>
-    <h2>Object photo</h2>
-    <img id="objPic" alt="">
-    <figcaption id="objPicCap"></figcaption>
-  </figure>
     <section class="box">
-      <h2>Event log</h2>
-      <ul id="log"></ul>
-    </section>
-    <section class="box">
-      <h2>Settings</h2>
-      <label><input type="checkbox" id="optSpeak" checked> Read events aloud (turn off if you use a screen reader)</label>
-      <label><input type="checkbox" id="optGuide" checked> Highlight the current target</label>
-      <label><input type="checkbox" id="optSound" checked> Alarm and alert sounds</label>
-    </section>
-    <section class="box">
-      <h2>Controls</h2>
-      <ul class="keys">
-        <li><kbd>←↑→↓</kbd> or <kbd>WASD</kbd> walk; hold <kbd>Shift</kbd> to run (don’t)</li>
-        <li><kbd>E</kbd> interact or read an object’s safety note</li>
-        <li><kbd>Q</kbd> describe the three nearest objects</li>
-        <li>Touch: press and hold on the plan to walk toward that spot</li>
-      </ul>
+      <h2>Event Log</h2>
+      <ul id="log" role="list"></ul>
+      <div class="btns" style="margin-top:.6rem">
+        <button id="btnReportDoc" type="button">Download report (Word)</button>
+        <button id="btnReportMd" type="button">Download report (Markdown)</button>
+      </div>
     </section>
   </aside>
 </main>
 
+<!-- Safety questions between drill steps (js/quiz.js, questions in js/quiz-data.js). Filled in by the game. -->
+<div id="quiz" class="quiz" hidden>
+  <div id="quizCard" class="quiz-card" role="dialog" aria-modal="true" aria-labelledby="quizTitle" tabindex="-1">
+    <div class="quiz-top">
+      <h2 id="quizTitle"></h2>
+      <span id="quizHealth" class="quiz-health"></span>
+      <div class="quiz-bar" aria-hidden="true"><div id="quizBarFill" class="quiz-bar-fill"></div></div>
+    </div>
+    <div id="quizBody"></div>
+  </div>
+</div>
+
 <!-- Game code, in load order. Plain scripts (not modules) so the game also works when index.html is double-clicked. -->
 <script src="js/data.js"></script>       <!-- room layout + drill steps: edit this to change the room or drill -->
+<script src="js/quiz-data.js"></script>  <!-- the safety questions asked between steps, and where they appear -->
 <script src="js/utils.js"></script>      <!-- small helpers -->
 <script src="js/feedback.js"></script>   <!-- event log, screen reader, read aloud, sounds -->
 <script src="js/render.js"></script>     <!-- drawing the map, spill, side panel, end screen -->
 <script src="js/drill.js"></script>      <!-- what each step does, the E key -->
 <script src="js/rules.js"></script>      <!-- safety rules, timers, evacuation -->
+<script src="js/quiz.js"></script>       <!-- question gates between steps, health penalties, the question dialog -->
+<script src="js/report.js"></script>     <!-- the downloadable report: mistakes, what to do instead, the event log -->
 <script src="js/awareness.js"></script>  <!-- nearby objects, Describe (Q) -->
-<script src="js/net.js"></script>        <!-- optional two-player mode over server.py (see TWO-PLAYER.md) -->
+<script src="js/net.js"></script>        <!-- optional room-based two-player mode over server.py (see TWO-PLAYER.md) -->
 <script src="js/scene.js"></script>      <!-- the Phaser scene that ties it together -->
 <script src="js/main.js"></script>       <!-- starts the game, connects buttons -->
 </body>
