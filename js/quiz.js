@@ -35,6 +35,20 @@ function accessibilityDotLocation([x, y]){
   return closest.distance === 0 ? name : `near ${name}`;
 }
 
+function captureAccessibilityMap(map){
+  const snapshot = map.cloneNode(true);
+  snapshot.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  snapshot.setAttribute('width', W);
+  snapshot.setAttribute('height', H);
+  const colors = getComputedStyle(document.documentElement);
+  snapshot.querySelectorAll('*').forEach(el => {
+    for(const attr of el.attributes){
+      attr.value = attr.value.replace(/var\((--[\w-]+)\)/g, (_, name) => colors.getPropertyValue(name).trim() || '#000');
+    }
+  });
+  return new XMLSerializer().serializeToString(snapshot);
+}
+
 // Keep the keyboard for the dialog: Phaser must not see the keys typed into it, and Tab stays inside it.
 function bindQuiz(){
   const box = $('quiz');
@@ -384,12 +398,13 @@ const QuizMethods = {
     const q = QUIZ[st.qid], form = $('quizForm');
     if(st.solved) return this.quizContinue();
 
-    let ok, answer, picked=[];
+    let ok, answer, dotLocations, picked=[];
     if(q.kind === 'accessibility-map'){
       const dots=st.mapDots, notes=[...form.querySelectorAll('textarea[name="accessibilityNote"]')].map(x=>x.value.trim());
       if(dots.some(p=>!p)) return this.quizNote('Place both dots on the map before submitting.', 'warn');
       if(notes.some(n=>!n)) return this.quizNote('Write a short note for each dot before submitting.', 'warn');
-      answer=notes.map((note,i)=>`Dot ${i+1} — ${accessibilityDotLocation(dots[i])}: ${note}`);
+      dotLocations=dots.map(accessibilityDotLocation);
+      answer=notes.map((note,i)=>`Dot ${i+1} — ${dotLocations[i]}: ${note}`);
       ok=true;
     } else if(q.kind === 'text'){
       const v = answer = form.elements.ans.value.trim();
@@ -425,7 +440,10 @@ const QuizMethods = {
 
     if(ok){
       st.solved = true;
-      if(q.kind === 'text' || q.kind === 'accessibility-map') quizAnswers.push({qid:st.qid, pn:this.me, text:answer});   // report.js
+      if(q.kind === 'text' || q.kind === 'accessibility-map'){
+        const mapSvg = q.kind === 'accessibility-map' ? captureAccessibilityMap(form.querySelector('.accessibility-map')) : null;
+        quizAnswers.push({qid:st.qid, pn:this.me, text:answer, mapSvg, dotLocations});   // report.js
+      }
       form.querySelectorAll('input,textarea').forEach(i => i.disabled = true);
       if(q.kind === 'accessibility-map'){
         form.querySelectorAll('.accessibility-marker-choices button').forEach(b => b.disabled = true);

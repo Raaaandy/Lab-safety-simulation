@@ -1,4 +1,4 @@
-// report.js: the downloadable drill report (Word .doc or Markdown .md).
+// report.js: the downloadable drill report (Word .doc or .rtf, or Markdown .md).
 // Lists every mistake (rule broken or wrong answer) with what happened, the health it cost and
 // what to do instead, so students can learn from their mistakes after the drill. Then the full event log.
 //
@@ -130,6 +130,10 @@ function buildReport(sc){
     out.push({h:2, text:'Your reflection answers'});
     mine.forEach(a => {
       out.push({p:oneLine(QUIZ[a.qid].prompt)});
+      if(a.mapSvg){
+        const labels = a.dotLocations.map((location, i) => `Dot ${i + 1} (${location})`);
+        out.push({mapSvg:a.mapSvg, alt:`Lab floor plan: ${labels.join(', ')}`});
+      }
       out.push({ul:[].concat(a.text)});
     });
   }
@@ -154,6 +158,7 @@ function reportToMarkdown(blocks){
     b.h  ? '#'.repeat(b.h) + ' ' + md(b.text) :
     b.p  ? md(b.p) :
     b.kv ? b.kv.map(([k, v]) => `- **${md(k)}:** ${md(v)}`).join('\n') :
+    b.png ? `![${md(b.alt)}](${b.png})\n\n${md(b.alt)}` :
     b.ul ? b.ul.map(x => '- ' + md(x)).join('\n') : ''
   ).join('\n\n') + '\n';
 }
@@ -173,17 +178,63 @@ function reportToWord(blocks){
     'h3{font-size:12pt;margin-top:12pt}li{margin-bottom:3pt}</style></head><body>\n' + body + '\n</body></html>';
 }
 
+async function reportMapPng(svg){
+  const url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml;charset=utf-8'}));
+  try{
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    return canvas.toDataURL('image/png');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// RTF embeds the PNG bytes directly so Word can display the image offline.
+function reportToRtf(blocks){
+  const esc = text => String(text).replace(/[\\{}\r\n\u0080-\uffff]/g, char => {
+    if(char === '\r') return '';
+    if(char === '\n') return '\\line ';
+    if('\\{}'.includes(char)) return '\\' + char;
+    return `\\u${(char.charCodeAt(0) << 16) >> 16}?`;
+  });
+  const paragraph = text => esc(text) + '\\par\n';
+  const body = blocks.map(b => {
+    if(b.h) return `{\\b\\fs${b.h === 1 ? 32 : 26} ${paragraph(b.text)}}`;
+    if(b.p) return paragraph(b.p);
+    if(b.kv) return b.kv.map(([key, value]) => paragraph(`${key}: ${value}`)).join('');
+    if(b.ul) return b.ul.map(item => paragraph('• ' + item)).join('');
+    if(!b.png) return '';
+    const bytes = atob(b.png.slice(b.png.indexOf(',') + 1));
+    const hex = Array.from(bytes, char => char.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+    return paragraph(b.alt) + `{\\pict\\pngblip\\picw${W}\\pich${H}\\picwgoal8100\\pichgoal${Math.round(8100 * H / W)}\n${hex}}\\par\n`;
+  }).join('');
+  return '{\\rtf1\\ansi\\uc1{\\fonttbl{\\f0 Arial;}}\\f0\\fs22\n' + body + '}';
+}
+
 // format: 'doc' (Word) or 'md' (Markdown)
-function downloadReport(format){
+async function downloadReport(format){
   const sc = NET.game && NET.game.scene.getScene('lab');
   if(!sc || !sc.s) return;
   const blocks = buildReport(sc);
   const word = format === 'doc';
-  const text = word ? reportToWord(blocks) : reportToMarkdown(blocks);
+  await Promise.all(blocks.filter(b => b.mapSvg).map(async b => {
+    try{ b.png = await reportMapPng(b.mapSvg); }
+    catch(error){ b.p = 'Map image unavailable. The dot locations and notes appear below.'; }
+  }));
+  const rtf = word && blocks.some(b => b.png);
+  const text = rtf ? reportToRtf(blocks) : word ? reportToWord(blocks) : reportToMarkdown(blocks);
   const d = new Date(), pad = n => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
-  const name = `lab-safety-report_${NET.on ? 'player' + sc.me + '_' : ''}${stamp}.${word ? 'doc' : 'md'}`;
-  const url = URL.createObjectURL(new Blob([text], {type: word ? 'application/msword' : 'text/markdown;charset=utf-8'}));
+  const name = `lab-safety-report_${NET.on ? 'player' + sc.me + '_' : ''}${stamp}.${rtf ? 'rtf' : word ? 'doc' : 'md'}`;
+  const url = URL.createObjectURL(new Blob([text], {type: rtf ? 'application/rtf' : word ? 'application/msword' : 'text/markdown;charset=utf-8'}));
   const a = mk('a', {href:url, download:name});
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
