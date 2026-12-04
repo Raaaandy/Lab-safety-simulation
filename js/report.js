@@ -1,4 +1,4 @@
-// report.js: the downloadable drill report (Word .doc or .rtf, or Markdown .md).
+// report.js: the downloadable drill report (Word .docx, or Markdown .md).
 // Lists every mistake (rule broken or wrong answer) with what happened, the health it cost and
 // what to do instead, so students can learn from their mistakes after the drill. Then the full event log.
 //
@@ -163,21 +163,6 @@ function reportToMarkdown(blocks){
   ).join('\n\n') + '\n';
 }
 
-// Word opens an HTML file saved as .doc, keeping headings, lists and bold text
-function reportToWord(blocks){
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-  const body = blocks.map(b =>
-    b.h  ? `<h${b.h}>${esc(b.text)}</h${b.h}>` :
-    b.p  ? `<p>${esc(b.p)}</p>` :
-    b.kv ? '<ul>' + b.kv.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('') + '</ul>' :
-    b.ul ? '<ul>' + b.ul.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''
-  ).join('\n');
-  return '﻿<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-    '<head><meta charset="utf-8"><title>Lab Safety Drill Report</title>' +
-    '<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt}h1{font-size:20pt}h2{font-size:15pt;margin-top:18pt}' +
-    'h3{font-size:12pt;margin-top:12pt}li{margin-bottom:3pt}</style></head><body>\n' + body + '\n</body></html>';
-}
-
 async function reportMapPng(svg){
   const url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml;charset=utf-8'}));
   try{
@@ -197,26 +182,87 @@ async function reportMapPng(svg){
   }
 }
 
-// RTF embeds the PNG bytes directly so Word can display the image offline.
-function reportToRtf(blocks){
-  const esc = text => String(text).replace(/[\\{}\r\n\u0080-\uffff]/g, char => {
-    if(char === '\r') return '';
-    if(char === '\n') return '\\line ';
-    if('\\{}'.includes(char)) return '\\' + char;
-    return `\\u${(char.charCodeAt(0) << 16) >> 16}?`;
+// Package small OOXML reports as an uncompressed ZIP without an external dependency.
+function reportZip(files){
+  const encoder = new TextEncoder(), chunks = [], directory = [];
+  const fields = (...values) => {
+    const buffer = new ArrayBuffer(values.reduce((size, [width]) => size + width, 0));
+    const view = new DataView(buffer);
+    let offset = 0;
+    for(const [width, value] of values){
+      if(width === 2) view.setUint16(offset, value, true);
+      else view.setUint32(offset, value, true);
+      offset += width;
+    }
+    return new Uint8Array(buffer);
+  };
+  const short = value => [2, value], long = value => [4, value];
+  let offset = 0, directorySize = 0;
+  for(const [path, content] of files){
+    const name = encoder.encode(path);
+    const data = typeof content === 'string' ? encoder.encode(content) : content;
+    let crc = -1;
+    for(const byte of data){
+      crc ^= byte;
+      for(let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) * 0xedb88320);
+    }
+    const attributes = [short(20), short(0), short(0), short(0), short(33),
+      long(~crc), long(data.length), long(data.length), short(name.length), short(0)];
+    const local = fields(long(0x04034b50), ...attributes);
+    const central = fields(long(0x02014b50), short(20), ...attributes,
+      short(0), short(0), short(0), long(0), long(offset));
+    chunks.push(local, name, data);
+    directory.push(central, name);
+    offset += local.length + name.length + data.length;
+    directorySize += central.length + name.length;
+  }
+  const end = fields(long(0x06054b50), short(0), short(0), short(files.length),
+    short(files.length), long(directorySize), long(offset), short(0));
+  return new Blob([...chunks, ...directory, end], {
+    type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   });
-  const paragraph = text => esc(text) + '\\par\n';
-  const body = blocks.map(b => {
-    if(b.h) return `{\\b\\fs${b.h === 1 ? 32 : 26} ${paragraph(b.text)}}`;
-    if(b.p) return paragraph(b.p);
-    if(b.kv) return b.kv.map(([key, value]) => paragraph(`${key}: ${value}`)).join('');
-    if(b.ul) return b.ul.map(item => paragraph('• ' + item)).join('');
-    if(!b.png) return '';
-    const bytes = atob(b.png.slice(b.png.indexOf(',') + 1));
-    const hex = Array.from(bytes, char => char.charCodeAt(0).toString(16).padStart(2, '0')).join('');
-    return paragraph(b.alt) + `{\\pict\\pngblip\\picw${W}\\pich${H}\\picwgoal8100\\pichgoal${Math.round(8100 * H / W)}\n${hex}}\\par\n`;
+}
+
+function reportToDocx(blocks){
+  const types = 'http://schemas.openxmlformats.org/package/2006/content-types';
+  const relationships = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const drawing = 'http://schemas.openxmlformats.org/drawingml/2006';
+  const xml = text => String(text).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    .replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[char]);
+  const paragraph = (text, heading = 0) => {
+    const props = heading ? `<w:rPr><w:b/><w:sz w:val="${heading === 1 ? 36 : heading === 2 ? 28 : 24}"/></w:rPr>` : '';
+    const lines = String(text).split(/\r?\n/).map(line => `<w:t xml:space="preserve">${xml(line)}</w:t>`).join('<w:br/>');
+    return `<w:p><w:r>${props}${lines}</w:r></w:p>`;
+  };
+  const images = [], imageLinks = [];
+  const body = blocks.map(block => {
+    if(block.h) return paragraph(block.text, block.h);
+    if(block.p) return paragraph(block.p);
+    if(block.kv) return block.kv.map(([key, value]) => paragraph(`${key}: ${value}`)).join('');
+    if(block.ul) return block.ul.map(item => paragraph('• ' + item)).join('');
+    if(!block.png) return '';
+    const id = images.length + 1, path = `media/map-${id}.png`;
+    const bytes = Uint8Array.from(atob(block.png.split(',')[1]), char => char.charCodeAt(0));
+    images.push([`word/${path}`, bytes]);
+    imageLinks.push(`<Relationship Id="map${id}" Type="${office}/image" Target="${path}"/>`);
+    const cx = 5486400, cy = Math.round(cx * H / W);
+    const extent = `cx="${cx}" cy="${cy}"`;
+    return paragraph(block.alt) + `<w:p><w:r><w:drawing><wp:inline><wp:extent ${extent}/>` +
+      `<wp:docPr id="${id}" name="Lab map ${id}" descr="${xml(block.alt)}"/><a:graphic><a:graphicData uri="${drawing}/picture">` +
+      `<pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="map-${id}.png"/><pic:cNvPicPr/></pic:nvPicPr>` +
+      `<pic:blipFill><a:blip r:embed="map${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+      `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${extent}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
+      '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
   }).join('');
-  return '{\\rtf1\\ansi\\uc1{\\fonttbl{\\f0 Arial;}}\\f0\\fs22\n' + body + '}';
+  return reportZip([
+    ['[Content_Types].xml', `<Types xmlns="${types}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`],
+    ['_rels/.rels', `<Relationships xmlns="${relationships}"><Relationship Id="document" Type="${office}/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ['word/_rels/document.xml.rels', `<Relationships xmlns="${relationships}">${imageLinks.join('')}</Relationships>`],
+    ['word/document.xml', `<w:document xmlns:w="${word}" xmlns:r="${office}" xmlns:wp="${drawing}/wordprocessingDrawing" xmlns:a="${drawing}/main" xmlns:pic="${drawing}/picture"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+    ...images
+  ]);
 }
 
 // format: 'doc' (Word) or 'md' (Markdown)
@@ -229,12 +275,11 @@ async function downloadReport(format){
     try{ b.png = await reportMapPng(b.mapSvg); }
     catch(error){ b.p = 'Map image unavailable. The dot locations and notes appear below.'; }
   }));
-  const rtf = word && blocks.some(b => b.png);
-  const text = rtf ? reportToRtf(blocks) : word ? reportToWord(blocks) : reportToMarkdown(blocks);
+  const file = word ? reportToDocx(blocks) : new Blob([reportToMarkdown(blocks)], {type:'text/markdown;charset=utf-8'});
   const d = new Date(), pad = n => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
-  const name = `lab-safety-report_${NET.on ? 'player' + sc.me + '_' : ''}${stamp}.${rtf ? 'rtf' : word ? 'doc' : 'md'}`;
-  const url = URL.createObjectURL(new Blob([text], {type: rtf ? 'application/rtf' : word ? 'application/msword' : 'text/markdown;charset=utf-8'}));
+  const name = `lab-safety-report_${NET.on ? 'player' + sc.me + '_' : ''}${stamp}.${word ? 'docx' : 'md'}`;
+  const url = URL.createObjectURL(file);
   const a = mk('a', {href:url, download:name});
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
