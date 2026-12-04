@@ -19,17 +19,20 @@ function extLink(href, text){
             mk('span', {className:'sr', textContent:' (opens in a new tab)'}));
 }
 
-function svgToPngData(svg){
-  return new Promise((resolve,reject)=>{
-    const img=new Image();
-    img.onload=()=>{
-      const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-      canvas.getContext('2d').drawImage(img,0,0,W,H);
-      resolve(canvas.toDataURL('image/png'));
-    };
-    img.onerror=reject;
-    img.src=`data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
-  });
+function accessibilityDotLocation([x, y]){
+  const landmarks = [
+    KIT_MARKER, TROUGH,
+    ...OBJ.filter(o => o.label && o.mapVisible !== false),
+    ...EXITS.map(e => ({label:e.name, x:e.x-8, y:e.y-6, w:16, h:12})),
+    {label:'First Aid', x:FIRST_AID.x-(FIRST_AID.box-FIRST_AID.size)/2,
+      y:FIRST_AID.y-(FIRST_AID.box-FIRST_AID.size)/2, w:FIRST_AID.box, h:FIRST_AID.box},
+  ];
+  const closest = landmarks.reduce((best, object) => {
+    const distance = distToRect(x, y, object);
+    return distance < best.distance ? {label:object.label, distance} : best;
+  }, {distance:Infinity});
+  const name = closest.label.replace(/\s+/g, ' ').trim();
+  return closest.distance === 0 ? name : `near ${name}`;
 }
 
 // Keep the keyboard for the dialog: Phaser must not see the keys typed into it, and Tab stays inside it.
@@ -375,28 +378,19 @@ const QuizMethods = {
   },
 
   // The Submit / Continue button
-  async submitQuiz(){
+  submitQuiz(){
     const st = this.quizState;
     if(!st) return;
     const q = QUIZ[st.qid], form = $('quizForm');
     if(st.solved) return this.quizContinue();
 
-    let ok, answer, mapSvg, mapPng, picked=[];
+    let ok, answer, picked=[];
     if(q.kind === 'accessibility-map'){
       const dots=st.mapDots, notes=[...form.querySelectorAll('textarea[name="accessibilityNote"]')].map(x=>x.value.trim());
       if(dots.some(p=>!p)) return this.quizNote('Place both dots on the map before submitting.', 'warn');
       if(notes.some(n=>!n)) return this.quizNote('Write a short note for each dot before submitting.', 'warn');
-      answer=notes.map((n,i)=>`Dot ${i+1} at (${Math.round(dots[i][0])}, ${Math.round(dots[i][1])}): ${n}`).join('\n'); ok=true;
-      const snapshot=form.querySelector('.accessibility-map').cloneNode(true), colors=getComputedStyle(document.documentElement);
-      snapshot.setAttribute('xmlns','http://www.w3.org/2000/svg');
-      snapshot.setAttribute('viewBox',`0 0 ${W} ${H}`);snapshot.setAttribute('width',W);snapshot.setAttribute('height',H);
-      snapshot.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(attr=>{
-        attr.value=attr.value.replace(/var\(--([\w-]+)\)/g,(_,name)=>colors.getPropertyValue(`--${name}`).trim()||'#000');
-      }));
-      mapSvg=new XMLSerializer().serializeToString(snapshot);
-      const submit=$('quizSubmit');submit.disabled=true;
-      try{mapPng=await svgToPngData(mapSvg);}catch(e){mapPng=null;}
-      submit.disabled=false;
+      answer=notes.map((note,i)=>`Dot ${i+1} — ${accessibilityDotLocation(dots[i])}: ${note}`);
+      ok=true;
     } else if(q.kind === 'text'){
       const v = answer = form.elements.ans.value.trim();
       if(!v) return this.quizNote('Please type an answer before submitting.', 'warn');
@@ -416,7 +410,7 @@ const QuizMethods = {
       details.push(q.accept ? `Answer check: ${ok ? 'accepted' : 'not accepted'}.`
                             : 'Answer check: recorded; no automatic answer key is configured.');
     }else if(q.kind === 'accessibility-map'){
-      details.push(`Response: ${answer}`);
+      details.push(...answer);
     }else if(q.options){
       const correct = [].concat(q.correct);
       q.options.forEach((option, index) => {
@@ -431,7 +425,7 @@ const QuizMethods = {
 
     if(ok){
       st.solved = true;
-      if(q.kind === 'text' || q.kind === 'accessibility-map') quizAnswers.push({qid:st.qid, pn:this.me, text:answer, mapSvg, mapPng});   // report.js
+      if(q.kind === 'text' || q.kind === 'accessibility-map') quizAnswers.push({qid:st.qid, pn:this.me, text:answer});   // report.js
       form.querySelectorAll('input,textarea').forEach(i => i.disabled = true);
       if(q.kind === 'accessibility-map'){
         form.querySelectorAll('.accessibility-marker-choices button').forEach(b => b.disabled = true);
@@ -444,7 +438,7 @@ const QuizMethods = {
       details.push(`Result: ${msg}`);
       st.reportSummary = msg;
       st.reportDetails = details;
-      if((q.kind !== 'text' && q.kind !== 'accessibility-map') || q.accept) log(msg, 'good', details);
+      if(q.kind !== 'text' || q.accept) log(msg, 'good', details);
       $('quizSubmit').focus();
       return;
     }

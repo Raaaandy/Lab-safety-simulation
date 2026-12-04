@@ -130,8 +130,7 @@ function buildReport(sc){
     out.push({h:2, text:'Your reflection answers'});
     mine.forEach(a => {
       out.push({p:oneLine(QUIZ[a.qid].prompt)});
-      if(a.mapSvg) out.push({svg:a.mapSvg, png:a.mapPng, alt:'Lab floor plan showing the two accessibility barrier locations'});
-      out.push({ul:[a.text]});
+      out.push({ul:[].concat(a.text)});
     });
   }
 
@@ -155,7 +154,6 @@ function reportToMarkdown(blocks){
     b.h  ? '#'.repeat(b.h) + ' ' + md(b.text) :
     b.p  ? md(b.p) :
     b.kv ? b.kv.map(([k, v]) => `- **${md(k)}:** ${md(v)}`).join('\n') :
-    b.svg ? b.svg :
     b.ul ? b.ul.map(x => '- ' + md(x)).join('\n') : ''
   ).join('\n\n') + '\n';
 }
@@ -167,7 +165,6 @@ function reportToWord(blocks){
     b.h  ? `<h${b.h}>${esc(b.text)}</h${b.h}>` :
     b.p  ? `<p>${esc(b.p)}</p>` :
     b.kv ? '<ul>' + b.kv.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('') + '</ul>' :
-    b.svg ? `<p><img alt="${esc(b.alt)}" width="560" src="${b.png || `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(b.svg)))}`}"></p>` :
     b.ul ? '<ul>' + b.ul.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''
   ).join('\n');
   return '﻿<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
