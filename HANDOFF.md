@@ -9,7 +9,7 @@ The simulator is a small browser game about safety steps in lab B035. It has two
 - **Simple view:** `index.html` with the JavaScript files in `js/` and styles in `css/`. This is the main version for the floor plan and room-based two-player mode.
 - **Pixel-art view:** `pixel.html`. This is a separate, self-contained version. Its map and game logic are inside that one file.
 
-Changes to one version do **not** automatically update the other. The latest eyewash/table layout changes described below are in the Simple view.
+The floor-plan editor and Word report workflow in this guide apply to the Simple view. The Pixel-art view has its own map and game logic.
 
 ## Start and try the game
 
@@ -19,7 +19,7 @@ Open `index.html` in a browser. This runs as a single-player game.
 
 ### Play the Simple view with another person
 
-Room codes require the project server; opening `index.html` directly or using the GitHub Pages version will not show the room lobby.
+Room codes require the project server. Opening `index.html` directly or using GitHub Pages starts a single-player session. The steps below are for two laptops on the same network. For a remote session, both players need the same deployed server address.
 
 1. Install/use Python 3 on the computer that will host the game.
 2. Open a terminal in the project folder and run:
@@ -39,13 +39,19 @@ More detailed network and troubleshooting instructions are in [TWO-PLAYER.md](./
 
 Open `pixel.html` in a browser. It is separate from the room-based multiplayer flow.
 
+### Download a report from the Simple view
+
+Use **Download report (Word)** or **Download report (Markdown)** in the side panel. Download before restarting so you keep the current run’s event log and responses. To include the accessibility map, place and describe both dots in **Find Accessibility Barriers**, then submit the answer. The Word export is a `.docx` with the map image embedded. The caption names the selected items, for example `Dot 1 (Bench), Dot 2 (Spill Kit)`, and the notes appear alongside the image.
+
 ## “I want to change…” — where to go
 
 | What you want to change | File and section to look for |
 |---|---|
 | A room object’s position, size, name, or safety note in Simple view | [`js/data.js`](./js/data.js), inside the `OBJ` list |
 | A wall, exit, spill, or player starting position in Simple view | [`js/data.js`](./js/data.js), in `WALLS`, `EXITS`, `SPILL`, or `START` / `START2` |
-| The instructions or order of the eight steps | [`js/data.js`](./js/data.js), inside the `STEPS` list |
+| The instructions or order of the six steps | [`js/data.js`](./js/data.js), inside the `STEPS` list |
+| A quiz prompt, answer, or when a question appears | [`js/quiz-data.js`](./js/quiz-data.js), in `QUIZ` or `QUIZ_GATES` |
+| The Word or Markdown report | [`js/report.js`](./js/report.js) |
 | What happens when someone presses E at a step | [`js/drill.js`](./js/drill.js), inside `act()` |
 | A safety rule, score deduction, timer, or evacuation behavior | [`js/rules.js`](./js/rules.js) |
 | Nearby-object hints or the Describe (Q) feature | [`js/awareness.js`](./js/awareness.js) |
@@ -62,6 +68,12 @@ Open `pixel.html` in a browser. It is separate from the room-based multiplayer f
 ## Examples: make common changes safely
 
 ### Move or resize a floor-plan object
+
+1. Open [`floor-plan-editor.html`](./floor-plan-editor.html) from the same project folder. It starts with the current Simple view layout.
+2. Drag an object to move it, use the side panel to change its dimensions, or double-click it to edit its label. The editor also supports duplicating, deleting, and undoing changes.
+3. Select **Export changes** and give the resulting `floor-plan-changes.json` to whoever maintains the code. The JSON records the proposed edits in screen coordinates. A maintainer applies them to the game data and checks the resulting layout.
+
+### Edit a map object directly in the code
 
 For the Simple view, open [`js/data.js`](./js/data.js) and find that object's row in the `OBJ` list. For example, the eyewash and table rows are near one another:
 

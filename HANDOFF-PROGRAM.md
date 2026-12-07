@@ -15,12 +15,16 @@ index.html
   ├─ js/drill.js      DrillMethods
   ├─ js/rules.js      RuleMethods
   ├─ js/awareness.js  AwarenessMethods
+  ├─ js/quiz-data.js  questions and gates
+  ├─ js/quiz.js       QuizMethods and accessibility map submission
+  ├─ js/report.js     ReportMethods and Word/Markdown export
   ├─ js/net.js        room client + NetMethods
   ├─ js/scene.js      Lab.create(), Lab.update(), movement
   └─ js/main.js       room lobby, Phaser startup, DOM button bindings
                          └─ Object.assign(Lab.prototype, ...)
 
 server.py             room membership, HTTP endpoints, message relay
+floor-plan-editor.html visual editing and JSON export for the Simple view
 pixel.html            independent implementation; not composed from js/
 ```
 
@@ -157,9 +161,15 @@ Coordinates are traced from the portrait source plan. With `LANDSCAPE = true`, t
 ### Change map geometry
 
 1. Edit the existing object or wall in `js/data.js`; keep object IDs stable if `STEPS` or logic refers to them.
-2. Check the `kind`, because `drawMap()` uses it for color and `Lab.create()` currently treats every `OBJ` as solid.
+2. Check `kind` for map styling and `solid` for collision behavior. `Lab.create()` treats objects as solid except those with `solid:false`.
 3. Reload Simple view and inspect overlap, labels, and interaction distance.
 4. If the request includes Pixel-art view, separately update its corresponding data and rendering in `pixel.html`.
+
+The editor reads the same data as the Simple view and exports proposed changes in screen coordinates. With landscape mode enabled, convert a rectangle `{x, y, w, h}` back to source coordinates as `{x: PLAN_W - y - h, y: x, w: h, h: w}`. For point markers, use `{x: PLAN_W - y, y: x}`. Check each exported `from` value against the current layout before applying it. When a visual marker has a separate interaction target, check both positions.
+
+### Change Place Dot report export
+
+`QuizMethods.submitQuiz()` in `js/quiz.js` pairs each dot with a map item and saves the notes and a full-map SVG snapshot. `downloadReport()` in `js/report.js` rasterizes that snapshot and embeds the PNG in the Word `.docx`. After changing this flow, submit two dots, open the generated Word document, and confirm the image, caption, and notes are visible. If image generation fails, the export retains the dot locations and notes and indicates that the image is unavailable.
 
 ### Change co-op behavior
 
