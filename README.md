@@ -2,7 +2,9 @@
 
 A browser-based 2D lab safety drill set in room B035, the chemical engineering lab. Walk through the room, follow the safety steps, and respond to an NaOH spill: a splash on a lab partner, the spill itself, and a fire alarm. It is designed to be playable with a keyboard, a screen reader, or read-aloud speech designed for laptop website game.
 
-**Play online:** [https://raaaandy.github.io/b035-lab-safety-sim/](https://raaaandy.github.io/Lab-safety-simulation/)
+**Play online:** [Open the simulator on GitHub Pages](https://raaaandy.github.io/Lab-safety-simulation/)
+
+**Taking over the project?** Start with the [user handoff](./HANDOFF.md) for setup and common edits, or the [technical handoff](./HANDOFF-PROGRAM.md) for architecture and validation.
 
 This README has two parts:
 - [Part 1: For players](#part-1-for-players): how to play
@@ -26,7 +28,7 @@ There are two versions:
 
 Two people can play together on two laptops on the same Wi-Fi: one runs `server.py`, and both open the game from it. The first player creates a room and shares its six-character code for the other player to join; the code is also shown in the Quick controls window when the game opens, with a Copy button, so Player 1 can hand it over straight away. In the drill, Player 1 looks after Aditi and Player 2 handles the spill, and both of you get out during the fire alarm. The team shares one score **and one health bar**: a wrong answer or a mistake by either player costs both of you. See [TWO-PLAYER.md](TWO-PLAYER.md) for how to set it up.
 
-The online version and a double-clicked `index.html` are always single-player.
+GitHub Pages and a double-clicked `index.html` run in single-player mode. For remote co-op, both players open the same deployed `server.py` instance and use the same room code.
 
 ## Controls
 
@@ -46,6 +48,7 @@ At the start, a short tutorial introduces these controls. Object photos appear a
 - **Map** on the left, with the **Current Task** bar above it. That bar always shows the task you should do next, so you never lose track of your next action; it flashes briefly when the task changes and turns red for urgent steps. A short green ✓ or red ✗ result (for example "Picked up the bottle of NaOH") appears under the task for a few seconds.
 - **Side panel** on the right with the timer, navigator, **Dialogue and Notes** box, status, event log, settings and controls. What Maya and Aditi say, the safety note or photo for an object you pressed E on, hints, alerts and the Describe (Q) output all appear in the Dialogue and Notes box, so they never replace the current task. Click **Hide side panel** (top right) to give the map the full width; those messages then appear briefly under the task in the Current Task bar. Click **Show side panel** to bring it back.
 - **Download report.** Under the event log, **Download report (Word)** or **(Markdown)** saves a report of the drill: every mistake (rule broken or wrong answer) with when it happened, the health it cost, your answer, the correct answer and what to do instead, followed by the full event log. It is also offered on the Game over card. Restarting starts a new report, so download it first.
+- **Accessibility map in the report.** Submit both dots and their notes in **Find Accessibility Barriers**. The Word `.docx` report includes the marked floor plan as an embedded image, along with a caption naming both items and the notes you entered.
 - **Map zoom.** Use the `+` and `−` controls just below the map to zoom around your player dot. Select the percentage button to reset to the full map.
 - **Browser zoom.** The page layout and map canvas resize with Chrome's normal zoom controls.
 
@@ -100,13 +103,14 @@ You start with 100 points and lose 10 for each of these (each counts once):
 
 ```
 index.html          page layout (side panel, buttons) and the list of scripts to load
+floor-plan-editor.html  visual editor and JSON export for the Simple view layout
 css/style.css       colours, light/dark mode, side-panel styling
 js/data.js          the room (walls, equipment, exits, spill), the drill steps, and the landscape rotation
 js/quiz-data.js     the safety questions asked between steps, their answers, and where each one appears
 js/quiz.js          question gates, the question dialog, and the health penalty for wrong answers
 js/utils.js         small helpers: colours, distances, compass directions
 js/feedback.js      event log, screen reader announcements, read aloud, sounds
-js/report.js        downloadable report (Word / Markdown): each mistake, what to do instead, the event log
+js/report.js        Word (.docx) and Markdown reports, including the marked accessibility map
 js/render.js        drawing: map, spill, guide ring, side-panel status, end screen
 js/drill.js         what each step does when it starts, and the E key
 js/rules.js         safety rules, timers, evacuation check
@@ -124,7 +128,9 @@ HANDOFF-PROGRAM.md  CSE technical handoff: functions, architecture, and extensio
 
 The scripts are plain `<script>` tags rather than ES modules, so the game still works when `index.html` is opened by double-clicking. They load in the order listed in `index.html`, and that order matters: data and helpers first, `main.js` last.
 
-For handoff documentation, see [HANDOFF.md](./HANDOFF.md) (user / non-CSE) or [HANDOFF-PROGRAM.md](./HANDOFF-PROGRAM.md) (CSE technical guide with function responsibilities and extension points).
+## Edit the floor plan visually
+
+Open [`floor-plan-editor.html`](./floor-plan-editor.html) from the project folder. Drag an object to move it, use the side panel to resize it, or double-click it to change its label. Select **Export changes** to save the proposed edits as JSON. Apply those edits to the Simple view data in `js/data.js` and check the layout and affected interactions in the game. The [technical handoff](./HANDOFF-PROGRAM.md#change-map-geometry) explains how to convert the exported screen coordinates back to source coordinates.
 
 ## Where to look for what
 
